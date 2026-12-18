@@ -412,6 +412,7 @@ export function buildPreviewHtml(
   <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Kufi+Arabic:wght@500;700&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     html, body { margin: 0; padding: 16px 12px; min-height: 100%; }
     img { max-width: 100%; border-radius: 6px; display: block; margin: 10px auto; }
     .preview-stack { display: flex; flex-direction: column; align-items: center; gap: 20px; width: 100%; }

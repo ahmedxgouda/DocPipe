@@ -1,10 +1,9 @@
-use crate::pdf::inspect_pdf;
-use crate::types::{MarkdownOptions, MarkdownPdfResult, PageSize, PdfTheme, PipelineError, Result};
+use crate::types::{MarkdownOptions, MarkdownPdfResult, PageSize, PdfTheme, Result};
+use crate::typst_engine::render_markdown_to_pdf_typst;
 use pulldown_cmark::{html, Options, Parser};
 use regex::{Captures, Regex};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 const VAULT_SKIP_DIRS: &[&str] = &[".obsidian", ".git", ".trash", ".stfolder", "node_modules"];
 
@@ -27,17 +26,17 @@ pub struct CompiledDocument {
 /// 2. `./images` subdirectory next to the `.md` file
 /// 3. User-specified `images_dir` (direct & recursive)
 /// 4. Closest Obsidian vault root (`.obsidian` ancestor)
-struct VaultImageResolver {
+pub(crate) struct VaultImageResolver {
     base_dir: Option<PathBuf>,
     custom_images_dir: Option<PathBuf>,
     vault_root: Option<PathBuf>,
     cache: HashMap<String, Option<PathBuf>>,
-    missing: Vec<String>,
+    pub(crate) missing: Vec<String>,
     is_rtl: bool,
 }
 
 impl VaultImageResolver {
-    fn new(
+    pub(crate) fn new(
         source_md_path: Option<&Path>,
         custom_images_dir: Option<&Path>,
         is_rtl: bool,
@@ -61,7 +60,7 @@ impl VaultImageResolver {
         }
     }
 
-    fn find(&mut self, raw_name: &str) -> Option<PathBuf> {
+    pub(crate) fn find(&mut self, raw_name: &str) -> Option<PathBuf> {
         let name = raw_name.trim().trim_matches('<').trim_matches('>');
         if name.is_empty()
             || name.starts_with("http://")
@@ -360,7 +359,7 @@ fn path_to_file_uri(path: &Path) -> String {
     }
 }
 
-fn default_callout_title(ctype: &str, is_rtl: bool) -> &'static str {
+pub(crate) fn default_callout_title(ctype: &str, is_rtl: bool) -> &'static str {
     if is_rtl {
         match ctype {
             "info" => "معلومة",
@@ -415,7 +414,7 @@ fn default_callout_title(ctype: &str, is_rtl: bool) -> &'static str {
 }
 
 /// Strip YAML frontmatter (`---\n...\n---`) at the start of an Obsidian note.
-fn strip_yaml_frontmatter(text: &str) -> String {
+pub(crate) fn strip_yaml_frontmatter(text: &str) -> String {
     let trimmed = text.trim_start_matches('\u{feff}');
     if let Some(rest) = trimmed
         .strip_prefix("---\n")
@@ -430,7 +429,7 @@ fn strip_yaml_frontmatter(text: &str) -> String {
 }
 
 /// Strip Obsidian `%% ... %%` comments outside fenced code blocks.
-fn strip_obsidian_comments(text: &str) -> String {
+pub(crate) fn strip_obsidian_comments(text: &str) -> String {
     let re = Regex::new(r"%%[^%]*%%").expect("valid obsidian comment regex");
     let mut out = Vec::new();
     let mut in_fence = false;
@@ -451,7 +450,7 @@ fn strip_obsidian_comments(text: &str) -> String {
 }
 
 /// Strip up to 3 leading spaces from ATX headings and ensure blank lines around them.
-fn normalize_headings(text: &str) -> String {
+pub(crate) fn normalize_headings(text: &str) -> String {
     let atx_re = Regex::new(r"^[ ]{1,3}(#{1,6})(?:\s|$)").expect("valid atx regex");
     let lines: Vec<&str> = text.lines().collect();
     let mut out: Vec<String> = Vec::with_capacity(lines.len() + 8);
@@ -1503,134 +1502,15 @@ pub fn markdown_to_html_document(markdown: &str, opts: &MarkdownOptions) -> Stri
     compile_markdown_document(markdown, opts).full_html
 }
 
-fn find_executable(candidates: &[&str]) -> Option<PathBuf> {
-    let home = std::env::var("HOME").ok();
-    for &name in candidates {
-        if let Ok(output) = Command::new("which").arg(name).output() {
-            if output.status.success() {
-                let p = String::from_utf8_lossy(&output.stdout).trim().to_string();
-                if !p.is_empty() {
-                    return Some(PathBuf::from(p));
-                }
-            }
-        }
-        if let Some(ref h) = home {
-            let local_bin = Path::new(h).join(".local/bin").join(name);
-            if local_bin.is_file() {
-                return Some(local_bin);
-            }
-        }
-    }
-    None
-}
-
-fn render_html_file_to_pdf(html_path: &Path, pdf_path: &Path) -> Result<String> {
-    if let Some(weasy) = find_executable(&["weasyprint"]) {
-        let status = Command::new(&weasy).arg(html_path).arg(pdf_path).output()?;
-        if !status.status.success() {
-            return Err(PipelineError::MarkdownPdf(format!(
-                "weasyprint failed: {}",
-                String::from_utf8_lossy(&status.stderr)
-            )));
-        }
-        Ok("weasyprint".to_string())
-    } else if let Some(chrome) =
-        find_executable(&["chromium", "google-chrome", "chromium-browser", "chrome"])
-    {
-        let file_url = format!("file://{}", html_path.display());
-        let out_arg = format!("--print-to-pdf={}", pdf_path.display());
-        let status = Command::new(&chrome)
-            .args([
-                "--headless",
-                "--disable-gpu",
-                "--no-pdf-header-footer",
-                &out_arg,
-                &file_url,
-            ])
-            .output()?;
-        if !status.status.success() {
-            return Err(PipelineError::MarkdownPdf(format!(
-                "chromium failed: {}",
-                String::from_utf8_lossy(&status.stderr)
-            )));
-        }
-        Ok("chromium".to_string())
-    } else if let Some(wkhtml) = find_executable(&["wkhtmltopdf"]) {
-        let status = Command::new(&wkhtml).arg(html_path).arg(pdf_path).output()?;
-        if !status.status.success() {
-            return Err(PipelineError::MarkdownPdf(format!(
-                "wkhtmltopdf failed: {}",
-                String::from_utf8_lossy(&status.stderr)
-            )));
-        }
-        Ok("wkhtmltopdf".to_string())
-    } else {
-        Err(PipelineError::MarkdownPdf(
-            "No PDF engine found. Install `weasyprint` (recommended), `chromium`, or `wkhtmltopdf`."
-                .to_string(),
-        ))
-    }
-}
-
-/// Render Markdown content to a Book PDF (with Cover + Index/TOC if enabled),
-/// and accurately measure `front_matter_pages` so Cover & Index are never sent to Anki.
+/// Render Markdown content to a Book PDF (with Cover + Index/TOC if enabled) in 100% pure Rust
+/// via embedded `typst` + `typst-pdf` and bundled Arabic/Latin fonts (zero external CLI tools!).
 pub fn render_markdown_to_pdf(
     markdown: &str,
     opts: &MarkdownOptions,
     output_pdf_path: &Path,
 ) -> Result<MarkdownPdfResult> {
-    let compiled = compile_markdown_document(markdown, opts);
-
-    if let Some(parent) = output_pdf_path.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-
-    let tmp_html = output_pdf_path.with_extension("anki_preview.html");
-    std::fs::write(&tmp_html, &compiled.full_html)?;
-
-    let engine_used = match render_html_file_to_pdf(&tmp_html, output_pdf_path) {
-        Ok(engine) => {
-            let _ = std::fs::remove_file(&tmp_html);
-            engine
-        }
-        Err(err) => {
-            let _ = std::fs::remove_file(&tmp_html);
-            return Err(err);
-        }
-    };
-
-    let page_count = inspect_pdf(output_pdf_path)
-        .map(|m| m.page_count)
-        .unwrap_or(1);
-
-    let front_matter_pages = if let Some(ref fm_html) = compiled.front_matter_only_html {
-        let tmp_fm_html = output_pdf_path.with_extension("fm_measure.html");
-        let tmp_fm_pdf = output_pdf_path.with_extension("fm_measure.pdf");
-        let _ = std::fs::write(&tmp_fm_html, fm_html);
-        let measured = if render_html_file_to_pdf(&tmp_fm_html, &tmp_fm_pdf).is_ok() {
-            inspect_pdf(&tmp_fm_pdf).map(|m| m.page_count).unwrap_or(0)
-        } else {
-            (opts.include_cover as u32) + (opts.include_toc as u32)
-        };
-        let _ = std::fs::remove_file(&tmp_fm_html);
-        let _ = std::fs::remove_file(&tmp_fm_pdf);
-        measured.min(page_count.saturating_sub(1))
-    } else {
-        0
-    };
-
-    let body_start_page = (front_matter_pages + 1).min(page_count);
-    let toc_entry_count = compiled.toc_entries.iter().filter(|e| e.level >= 2).count();
-
-    Ok(MarkdownPdfResult {
-        pdf_path: output_pdf_path.to_string_lossy().to_string(),
-        page_count,
-        front_matter_pages,
-        body_start_page,
-        toc_entry_count,
-        engine_used,
-        html_preview: compiled.full_html,
-    })
+    let html_preview = markdown_to_html_document(markdown, opts);
+    render_markdown_to_pdf_typst(markdown, opts, output_pdf_path, html_preview)
 }
 
 #[cfg(test)]
@@ -1715,9 +1595,6 @@ mod tests {
 
     #[test]
     fn end_to_end_english_a4_and_arabic_dark_pdfs() {
-        if find_executable(&["weasyprint"]).is_none() {
-            return;
-        }
         let dir = tempfile::tempdir().unwrap();
 
         // 1. Arabic Dark A5 Book

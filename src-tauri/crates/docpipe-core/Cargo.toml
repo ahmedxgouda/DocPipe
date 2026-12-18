@@ -8,6 +8,7 @@ description = "DocPipe composable Markdown -> PDF -> Images -> Anki document pip
 base64 = "0.22"
 chrono = { version = "0.4", features = ["serde"] }
 directories = "5"
+hayro = "0.10.0"
 hex = "0.4"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
 pulldown-cmark = "0.13"
@@ -19,6 +20,9 @@ serde_json = "1"
 sha1 = "0.10"
 thiserror = "2"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }
+typst = "0.15.1"
+typst-layout = "0.15.1"
+typst-pdf = "0.15.1"
 uuid = { version = "1", features = ["v4"] }
 zip = { version = "2", default-features = false, features = ["deflate"] }
 

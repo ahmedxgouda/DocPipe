@@ -6,5 +6,6 @@ pub mod page_range;
 pub mod pdf;
 pub mod preferences;
 pub mod types;
+pub mod typst_engine;
 
 pub use types::*;

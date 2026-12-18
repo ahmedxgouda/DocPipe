@@ -4,11 +4,16 @@ use crate::types::{
     ImageOptions, ImageReadyEvent, PageImage, PdfMetadata, PipelineError, PipelineStage, Result,
     StageProgressEvent,
 };
+use hayro::hayro_interpret::InterpreterSettings;
+use hayro::hayro_syntax::Pdf;
+use hayro::vello_cpu::color::palette::css::WHITE;
+use hayro::{PixmapSettings, RenderCache, RenderSettings};
+use image::{DynamicImage, RgbaImage};
 use std::path::Path;
-use std::process::Command;
+use std::sync::Arc;
 use uuid::Uuid;
 
-/// Inspect a PDF file using `pdfinfo` (Poppler) to get exact page count and title.
+/// Inspect a PDF file in 100% pure Rust using `hayro` (zero external `pdfinfo` CLI needed).
 pub fn inspect_pdf(pdf_path: &Path) -> Result<PdfMetadata> {
     if !pdf_path.is_file() {
         return Err(PipelineError::PdfRaster(format!(
@@ -17,44 +22,24 @@ pub fn inspect_pdf(pdf_path: &Path) -> Result<PdfMetadata> {
         )));
     }
 
-    let file_size_bytes = std::fs::metadata(pdf_path)?.len();
+    let bytes = std::fs::read(pdf_path)?;
+    let file_size_bytes = bytes.len() as u64;
     let file_name = pdf_path
         .file_name()
         .and_then(|n| n.to_str())
         .unwrap_or("document.pdf")
         .to_string();
 
-    let output = Command::new("pdfinfo").arg(pdf_path).output().map_err(|e| {
-        PipelineError::PdfRaster(format!(
-            "Could not run `pdfinfo` (install poppler-utils): {e}"
-        ))
-    })?;
+    let pdf = Pdf::new(Arc::new(bytes))
+        .map_err(|e| PipelineError::PdfRaster(format!("Failed to parse PDF: {e:?}")))?;
 
-    if !output.status.success() {
-        return Err(PipelineError::PdfRaster(format!(
-            "pdfinfo failed: {}",
-            String::from_utf8_lossy(&output.stderr)
-        )));
-    }
-
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let mut page_count: u32 = 0;
-    let mut title: Option<String> = None;
-
-    for line in stdout.lines() {
-        if let Some(rest) = line.strip_prefix("Pages:") {
-            page_count = rest.trim().parse().unwrap_or(0);
-        } else if let Some(rest) = line.strip_prefix("Title:") {
-            let t = rest.trim();
-            if !t.is_empty() {
-                title = Some(t.to_string());
-            }
-        }
-    }
-
-    if page_count == 0 {
-        page_count = 1;
-    }
+    let page_count = (pdf.pages().len() as u32).max(1);
+    let title = pdf
+        .metadata()
+        .title
+        .as_deref()
+        .map(|b| String::from_utf8_lossy(b).trim().to_string())
+        .filter(|s| !s.is_empty());
 
     Ok(PdfMetadata {
         path: pdf_path.to_string_lossy().to_string(),
@@ -65,8 +50,8 @@ pub fn inspect_pdf(pdf_path: &Path) -> Result<PdfMetadata> {
     })
 }
 
-/// Rasterize selected pages of a PDF into PNG/WebP images, invoking progress & image-ready callbacks
-/// after every single page so the frontend can stream thumbnails immediately.
+/// Rasterize selected pages of a PDF in 100% pure Rust via `hayro` + `image` (no `pdftoppm` CLI!),
+/// streaming progress and thumbnails after every page.
 pub fn rasterize_pdf_streaming<FProg, FImg>(
     pdf_path: &Path,
     output_dir: &Path,
@@ -79,16 +64,37 @@ where
     FProg: FnMut(StageProgressEvent),
     FImg: FnMut(ImageReadyEvent),
 {
-    let meta = inspect_pdf(pdf_path)?;
-    let pages = parse_page_range(page_range_expr, meta.page_count)?;
-    let total = pages.len();
+    if !pdf_path.is_file() {
+        return Err(PipelineError::PdfRaster(format!(
+            "PDF file not found: {}",
+            pdf_path.display()
+        )));
+    }
+
+    let bytes = std::fs::read(pdf_path)?;
+    let pdf = Pdf::new(Arc::new(bytes))
+        .map_err(|e| PipelineError::PdfRaster(format!("Failed to parse PDF: {e:?}")))?;
+
+    let pdf_pages = pdf.pages();
+    let total_pdf_pages = pdf_pages.len() as u32;
+    let selected_pages = parse_page_range(page_range_expr, total_pdf_pages)?;
+    let total = selected_pages.len();
 
     std::fs::create_dir_all(output_dir)?;
 
-    let mut results = Vec::with_capacity(total);
-    let dpi_str = opts.dpi.clamp(72, 600).to_string();
+    let scale = (opts.dpi.clamp(72, 600) as f32) / 72.0;
+    let cache = RenderCache::new();
+    let interpreter_settings = InterpreterSettings::default();
+    let render_settings = RenderSettings::default();
+    let pixmap_settings = PixmapSettings {
+        x_scale: scale,
+        y_scale: scale,
+        bg_color: WHITE,
+    };
 
-    for (idx, &page_num) in pages.iter().enumerate() {
+    let mut results = Vec::with_capacity(total);
+
+    for (idx, &page_num) in selected_pages.iter().enumerate() {
         on_progress(StageProgressEvent {
             stage: PipelineStage::Images,
             status: "running".to_string(),
@@ -99,55 +105,37 @@ where
             } else {
                 (idx as f32 / total as f32) * 100.0
             },
-            message: format!("Rendering page {page_num} of {} ({} DPI)...", meta.page_count, opts.dpi),
+            message: format!(
+                "Rendering page {page_num} of {total_pdf_pages} ({} DPI, pure Rust)...",
+                opts.dpi
+            ),
         });
 
-        let prefix = output_dir.join(format!("_raw_page_{page_num}"));
-        let page_str = page_num.to_string();
+        let page_index = (page_num - 1) as usize;
+        let page = pdf_pages.get(page_index).ok_or_else(|| {
+            PipelineError::PdfRaster(format!("Page {page_num} out of bounds"))
+        })?;
 
-        let status = Command::new("pdftoppm")
-            .args([
-                "-png",
-                "-r",
-                &dpi_str,
-                "-f",
-                &page_str,
-                "-l",
-                &page_str,
-                "-singlefile",
-            ])
-            .arg(pdf_path)
-            .arg(&prefix)
-            .output()
-            .map_err(|e| {
-                PipelineError::PdfRaster(format!(
-                    "Could not execute `pdftoppm` (install poppler-utils): {e}"
-                ))
-            })?;
+        let pixmap = hayro::render(
+            page,
+            &cache,
+            &interpreter_settings,
+            &render_settings,
+            &pixmap_settings,
+        );
 
-        if !status.status.success() {
-            return Err(PipelineError::PdfRaster(format!(
-                "pdftoppm failed on page {page_num}: {}",
-                String::from_utf8_lossy(&status.stderr)
-            )));
-        }
-
-        let raw_png = prefix.with_extension("png");
-        if !raw_png.is_file() {
-            return Err(PipelineError::PdfRaster(format!(
-                "Expected rendered file missing for page {page_num}"
-            )));
-        }
-
-        let decoded = image::open(&raw_png)
-            .map_err(|e| PipelineError::ImageProcess(format!("Failed decoding page {page_num}: {e}")))?;
+        let pw = pixmap.width() as u32;
+        let ph = pixmap.height() as u32;
+        let rgba_bytes = pixmap.data_as_u8_slice().to_vec();
+        let rgba_img = RgbaImage::from_raw(pw, ph, rgba_bytes).ok_or_else(|| {
+            PipelineError::ImageProcess(format!("Invalid pixmap buffer on page {page_num}"))
+        })?;
+        let decoded = DynamicImage::ImageRgba8(rgba_img);
 
         let final_name = format!("page_{:03}.{}", page_num, opts.format.extension());
         let final_path = output_dir.join(&final_name);
 
         let (width, height, size_bytes) = save_processed_image(&decoded, &final_path, opts)?;
-        let _ = std::fs::remove_file(&raw_png);
-
         let thumbnail_data_url = encode_thumbnail_data_url(&decoded, 480)?;
 
         let page_img = PageImage {
