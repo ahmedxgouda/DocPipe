@@ -1,0 +1,481 @@
+import { invoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { open, save } from "@tauri-apps/plugin-dialog";
+import { buildPreviewHtml } from "@/lib/markdown-preview";
+import { isTauriRuntime } from "@/lib/utils";
+import {
+  DEFAULT_PREFERENCES,
+  type AnkiMetadata,
+  type AnkiOptions,
+  type AnkiPushSummary,
+  type AnkiStatus,
+  type ApkgExportSummary,
+  type CardSubmission,
+  type ImageOptions,
+  type ImageReadyEvent,
+  type ImageTransformOp,
+  type MarkdownOptions,
+  type MarkdownPdfResult,
+  type PageImage,
+  type PdfMetadata,
+  type StageProgressEvent,
+  type UserPreferences,
+} from "@/types/pipeline";
+
+const PREFS_STORAGE_KEY = "docpipe.preferences.v1";
+
+/** Generate a crisp SVG data URL preview card when running in browser-only preview mode. */
+function makeMockPageDataUrl(
+  pageNumber: number,
+  title: string,
+  dark: boolean,
+  rtl: boolean
+): string {
+  const bg = dark ? "#141820" : "#FFFFFF";
+  const fg = dark ? "#EAE6DC" : "#18181B";
+  const accent = rtl ? "#D4AF37" : "#6366F1";
+  const sub = dark ? "#94A3B8" : "#64748B";
+  const heading = rtl ? `الصفحة ${pageNumber} — ${title}` : `Page ${pageNumber} — ${title}`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="560" height="760" viewBox="0 0 560 760">
+    <rect width="560" height="760" rx="8" fill="${bg}"/>
+    <rect x="28" y="28" width="504" height="4" rx="2" fill="${accent}"/>
+    <text x="${rtl ? 520 : 40}" y="76" font-family="Inter, sans-serif" font-size="20" font-weight="700" fill="${fg}" text-anchor="${rtl ? "end" : "start"}">${heading.replace(/&/g, "&amp;")}</text>
+    <rect x="40" y="106" width="480" height="84" rx="10" fill="${dark ? "#1B222C" : "#F8FAFC"}" stroke="${accent}" stroke-width="1.5"/>
+    <rect x="58" y="128" width="320" height="10" rx="5" fill="${sub}" opacity="0.45"/>
+    <rect x="58" y="150" width="420" height="10" rx="5" fill="${sub}" opacity="0.32"/>
+    <rect x="40" y="220" width="460" height="10" rx="5" fill="${sub}" opacity="0.32"/>
+    <rect x="40" y="244" width="410" height="10" rx="5" fill="${sub}" opacity="0.25"/>
+    <rect x="40" y="268" width="440" height="10" rx="5" fill="${sub}" opacity="0.25"/>
+    <rect x="40" y="316" width="480" height="180" rx="10" fill="${dark ? "#161B22" : "#F1F5F9"}"/>
+    <rect x="64" y="346" width="180" height="12" rx="6" fill="${accent}" opacity="0.7"/>
+    <rect x="64" y="376" width="420" height="10" rx="5" fill="${sub}" opacity="0.3"/>
+    <rect x="64" y="400" width="380" height="10" rx="5" fill="${sub}" opacity="0.25"/>
+    <rect x="64" y="424" width="400" height="10" rx="5" fill="${sub}" opacity="0.25"/>
+    <text x="280" y="722" font-family="JetBrains Mono, monospace" font-size="14" fill="${sub}" text-anchor="middle">P.${String(pageNumber).padStart(2, "0")}</text>
+  </svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+export async function subscribePipelineEvents(
+  onProgress: (ev: StageProgressEvent) => void,
+  onImageReady: (ev: ImageReadyEvent) => void,
+  onFileDrop?: (paths: string[]) => void
+): Promise<() => void> {
+  if (!isTauriRuntime()) {
+    return () => {};
+  }
+
+  const unlisteners: UnlistenFn[] = [];
+  unlisteners.push(
+    await listen<StageProgressEvent>("pipeline://stage-progress", (e) =>
+      onProgress(e.payload)
+    )
+  );
+  unlisteners.push(
+    await listen<ImageReadyEvent>("pipeline://image-ready", (e) =>
+      onImageReady(e.payload)
+    )
+  );
+  if (onFileDrop) {
+    unlisteners.push(
+      await listen<{ paths?: string[] }>("tauri://drag-drop", (e) => {
+        if (e.payload?.paths?.length) {
+          onFileDrop(e.payload.paths);
+        }
+      })
+    );
+  }
+
+  return () => {
+    unlisteners.forEach((fn) => fn());
+  };
+}
+
+export async function pickFilesDialog(
+  kind: "markdown" | "pdf" | "images" | "any"
+): Promise<string[]> {
+  if (!isTauriRuntime()) return [];
+
+  const filters =
+    kind === "markdown"
+      ? [{ name: "Markdown", extensions: ["md", "markdown"] }]
+      : kind === "pdf"
+        ? [{ name: "PDF Document", extensions: ["pdf"] }]
+        : kind === "images"
+          ? [{ name: "Images", extensions: ["png", "jpg", "jpeg", "webp"] }]
+          : [
+              {
+                name: "Supported Files",
+                extensions: ["md", "pdf", "png", "jpg", "jpeg", "webp"],
+              },
+            ];
+
+  const selected = await open({
+    multiple: kind === "images" || kind === "any",
+    filters,
+  });
+
+  if (!selected) return [];
+  return Array.isArray(selected) ? selected : [selected];
+}
+
+export async function pickSavePathDialog(
+  defaultFileName: string,
+  ext: "pdf" | "apkg"
+): Promise<string | null> {
+  if (!isTauriRuntime()) {
+    return `/exports/${defaultFileName}`;
+  }
+  const selected = await save({
+    defaultPath: defaultFileName,
+    filters: [
+      {
+        name: ext === "pdf" ? "PDF Document" : "Anki Deck Package",
+        extensions: [ext],
+      },
+    ],
+  });
+  return selected || null;
+}
+
+export async function pickDirectoryDialog(
+  title?: string
+): Promise<string | null> {
+  if (!isTauriRuntime()) {
+    const manual = window.prompt(
+      title || "Enter path to the images directory:"
+    );
+    return manual?.trim() || null;
+  }
+  const selected = await open({
+    directory: true,
+    multiple: false,
+    title: title || "Select Images Directory",
+  });
+  if (!selected) return null;
+  return Array.isArray(selected) ? selected[0] ?? null : selected;
+}
+
+export async function checkMissingMarkdownImages(
+  markdown: string,
+  options: MarkdownOptions
+): Promise<string[]> {
+  if (isTauriRuntime()) {
+    return invoke<string[]>("check_missing_markdown_images", {
+      markdown,
+      options,
+    });
+  }
+  // Browser-preview lightweight detector
+  if (options.imagesDir) return [];
+  const found: string[] = [];
+  const wikiRe = /!\[\[([^\]|]+?)(?:\|[^\]]*)?\]\]/g;
+  const mdRe = /!\[[^\]]*\]\(([^)\s]+)(?:\s+[^)]*)?\)/g;
+  let m: RegExpExecArray | null;
+  while ((m = wikiRe.exec(markdown)) !== null) {
+    const name = m[1].trim();
+    if (name && !found.includes(name)) found.push(name);
+  }
+  while ((m = mdRe.exec(markdown)) !== null) {
+    const url = m[1].trim();
+    if (
+      url &&
+      !url.startsWith("http://") &&
+      !url.startsWith("https://") &&
+      !url.startsWith("data:") &&
+      !found.includes(url)
+    ) {
+      found.push(url);
+    }
+  }
+  return found;
+}
+
+export async function checkAnkiConnection(url?: string): Promise<AnkiStatus> {
+  if (isTauriRuntime()) {
+    return invoke<AnkiStatus>("check_anki_connection", { url });
+  }
+  // In browser dev mode, try AnkiConnect directly and gracefully degrade to offline
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 900);
+    const resp = await fetch(url || "http://127.0.0.1:8765", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "version", version: 6 }),
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    const data = await resp.json();
+    if (data?.result) {
+      return {
+        connected: true,
+        version: data.result,
+        deckCount: 3,
+        error: null,
+      };
+    }
+  } catch {
+    // Offline fallback
+  }
+  return {
+    connected: false,
+    version: null,
+    deckCount: 0,
+    error: "AnkiConnect unreachable on 127.0.0.1:8765",
+  };
+}
+
+export async function getAnkiMetadata(url?: string): Promise<AnkiMetadata> {
+  if (isTauriRuntime()) {
+    return invoke<AnkiMetadata>("get_anki_metadata", { url });
+  }
+  return {
+    decks: ["Default", "Arabic::Grammar", "Study::Notes", "Medical::Anatomy"],
+    models: ["Basic", "Basic (and reversed card)", "Cloze", "Image Occlusion"],
+    modelFields: {
+      Basic: ["Front", "Back"],
+      "Basic (and reversed card)": ["Front", "Back"],
+      Cloze: ["Text", "Back Extra"],
+      "Image Occlusion": ["Occlusion", "Image", "Header", "Back Extra"],
+    },
+  };
+}
+
+export async function createAnkiDeck(
+  deckName: string,
+  url?: string
+): Promise<number> {
+  if (isTauriRuntime()) {
+    return invoke<number>("create_anki_deck", { deckName, url });
+  }
+  return Date.now();
+}
+
+export async function readTextFile(path: string): Promise<string> {
+  if (isTauriRuntime()) {
+    return invoke<string>("read_text_file", { path });
+  }
+  return "";
+}
+
+export async function exportMarkdownToPdf(
+  markdown: string,
+  options: MarkdownOptions,
+  outputPath?: string | null
+): Promise<MarkdownPdfResult> {
+  if (isTauriRuntime()) {
+    return invoke<MarkdownPdfResult>("export_markdown_to_pdf", {
+      markdown,
+      options,
+      outputPath: outputPath ?? null,
+    });
+  }
+  await new Promise((r) => setTimeout(r, 550));
+  const bodyPages = Math.max(1, Math.ceil(markdown.length / 950));
+  const frontMatterPages =
+    (options.includeCover ? 1 : 0) + (options.includeToc ? 1 : 0);
+  const pageCount = bodyPages + frontMatterPages;
+  const headingMatches = markdown.match(/^#{2,6}\s+.+$/gm) || [];
+  return {
+    pdfPath: outputPath || `/tmp/${options.title || "document"}.pdf`,
+    pageCount,
+    frontMatterPages,
+    bodyStartPage: Math.min(pageCount, frontMatterPages + 1),
+    tocEntryCount: headingMatches.length,
+    engineUsed: "preview-engine",
+    htmlPreview: buildPreviewHtml(markdown, options),
+  };
+}
+
+export async function inspectPdfFile(pdfPath: string): Promise<PdfMetadata> {
+  if (isTauriRuntime()) {
+    return invoke<PdfMetadata>("inspect_pdf_file", { pdfPath });
+  }
+  return {
+    path: pdfPath,
+    fileName: pdfPath.split(/[\\/]/).pop() || "document.pdf",
+    pageCount: 6,
+    fileSizeBytes: 842_000,
+    title: "Sample Study Document",
+  };
+}
+
+export async function rasterizePdfPages(
+  pdfPath: string,
+  pageRange: string,
+  options: ImageOptions,
+  mockCallbacks?: {
+    pageCount?: number;
+    title?: string;
+    dark?: boolean;
+    rtl?: boolean;
+    onProgress?: (ev: StageProgressEvent) => void;
+    onImageReady?: (ev: ImageReadyEvent) => void;
+  }
+): Promise<PageImage[]> {
+  if (isTauriRuntime()) {
+    return invoke<PageImage[]>("rasterize_pdf_pages", {
+      pdfPath,
+      pageRange,
+      options,
+    });
+  }
+
+  // Simulated streaming in browser preview
+  const total = mockCallbacks?.pageCount ?? 4;
+  const results: PageImage[] = [];
+  for (let i = 0; i < total; i++) {
+    const pageNum = i + 1;
+    mockCallbacks?.onProgress?.({
+      stage: "images",
+      status: "running",
+      current: i,
+      total,
+      percent: (i / total) * 100,
+      message: `Rendering page ${pageNum} of ${total} (${options.dpi} DPI)...`,
+    });
+    await new Promise((r) => setTimeout(r, 220));
+    const img: PageImage = {
+      id: `mock-page-${pageNum}-${Date.now()}`,
+      pageNumber: pageNum,
+      name: `page_${String(pageNum).padStart(3, "0")}.${options.format}`,
+      path: `${pdfPath}.pages/page_${pageNum}.${options.format}`,
+      thumbnailDataUrl: makeMockPageDataUrl(
+        pageNum,
+        mockCallbacks?.title || "Study Sheet",
+        mockCallbacks?.dark ?? false,
+        mockCallbacks?.rtl ?? true
+      ),
+      width: options.dpi * 6,
+      height: options.dpi * 8,
+      sizeBytes: 145_000 + pageNum * 12_400,
+      format: options.format,
+      dpi: options.dpi,
+      rotation: 0,
+      cropped: false,
+    };
+    results.push(img);
+    mockCallbacks?.onImageReady?.({ image: img, index: i, total });
+  }
+  mockCallbacks?.onProgress?.({
+    stage: "images",
+    status: "completed",
+    current: total,
+    total,
+    percent: 100,
+    message: `Rendered ${total} pages at ${options.dpi} DPI`,
+  });
+  return results;
+}
+
+export async function importImageFiles(paths: string[]): Promise<PageImage[]> {
+  if (isTauriRuntime()) {
+    return invoke<PageImage[]>("import_image_files", { paths });
+  }
+  return [];
+}
+
+export async function transformImage(
+  imagePath: string,
+  operation: ImageTransformOp
+): Promise<PageImage> {
+  if (isTauriRuntime()) {
+    return invoke<PageImage>("transform_image", { imagePath, operation });
+  }
+  throw new Error("browser-local-transform");
+}
+
+export async function pushCardsToAnki(
+  cards: CardSubmission[],
+  options: AnkiOptions,
+  url?: string
+): Promise<AnkiPushSummary> {
+  if (isTauriRuntime()) {
+    return invoke<AnkiPushSummary>("push_cards_to_anki", {
+      cards,
+      options,
+      url,
+    });
+  }
+  await new Promise((r) => setTimeout(r, 600));
+  return {
+    added: cards.length,
+    skippedDuplicates: 0,
+    failed: 0,
+    errors: [],
+    deckName: options.deckName,
+  };
+}
+
+export async function exportCardsToApkg(
+  cards: CardSubmission[],
+  options: AnkiOptions,
+  outputPath: string
+): Promise<ApkgExportSummary> {
+  if (isTauriRuntime()) {
+    return invoke<ApkgExportSummary>("export_cards_to_apkg", {
+      cards,
+      options,
+      outputPath,
+    });
+  }
+  await new Promise((r) => setTimeout(r, 500));
+  return {
+    outputPath,
+    cardCount: cards.length,
+    sizeBytes: cards.length * 168_000,
+    deckName: options.deckName,
+  };
+}
+
+export async function loadUserPreferences(): Promise<UserPreferences> {
+  if (isTauriRuntime()) {
+    try {
+      return await invoke<UserPreferences>("load_user_preferences");
+    } catch {
+      return DEFAULT_PREFERENCES;
+    }
+  }
+  try {
+    const raw = localStorage.getItem(PREFS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<UserPreferences>;
+      return {
+        ...DEFAULT_PREFERENCES,
+        ...parsed,
+        markdown: { ...DEFAULT_PREFERENCES.markdown, ...parsed.markdown },
+        images: { ...DEFAULT_PREFERENCES.images, ...parsed.images },
+        anki: {
+          ...DEFAULT_PREFERENCES.anki,
+          ...parsed.anki,
+          fieldMapping: {
+            ...DEFAULT_PREFERENCES.anki.fieldMapping,
+            ...parsed.anki?.fieldMapping,
+          },
+        },
+      };
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return DEFAULT_PREFERENCES;
+}
+
+export async function saveUserPreferences(
+  prefs: UserPreferences
+): Promise<void> {
+  if (isTauriRuntime()) {
+    try {
+      await invoke("save_user_preferences", { prefs });
+    } catch {
+      // non-fatal
+    }
+    return;
+  }
+  try {
+    localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs));
+  } catch {
+    // ignore
+  }
+}

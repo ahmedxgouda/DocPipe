@@ -1,0 +1,27 @@
+[workspace]
+members = [".", "crates/docpipe-core"]
+resolver = "2"
+
+[package]
+name = "docpipe"
+version = "0.1.0"
+description = "DocPipe — Composable Markdown, PDF, Image, and Anki document pipeline"
+authors = ["ahmedxgouda"]
+edition = "2021"
+
+[lib]
+name = "docpipe_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+docpipe-core = { path = "crates/docpipe-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = ["protocol-asset"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync"] }
+uuid = { version = "1", features = ["v4"] }

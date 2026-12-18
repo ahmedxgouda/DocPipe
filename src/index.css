@@ -1,0 +1,113 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* Light mode — crisp, low-glare alabaster */
+  :root {
+    --background: 220 20% 97%;      /* #F6F7FA */
+    --foreground: 222 30% 12%;      /* #151A26 */
+    --panel: 0 0% 100%;             /* #FFFFFF */
+    --elevated: 220 18% 95%;        /* #EEF0F5 */
+    --card: 0 0% 100%;
+    --card-foreground: 222 30% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 30% 12%;
+    --primary: 239 84% 67%;         /* #6366F1 Electric Indigo */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 16% 93%;
+    --secondary-foreground: 222 25% 18%;
+    --muted: 220 14% 92%;
+    --muted-foreground: 220 12% 45%;
+    --accent: 239 84% 67%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 78% 55%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 16% 88%;          /* hairline */
+    --input: 220 16% 86%;
+    --ring: 239 84% 67%;
+    --radius: 0.75rem;
+  }
+
+  /* Dark mode — Linear / Raycast / Obsidian low-glare palette */
+  .dark {
+    --background: 220 17% 7%;       /* #0F1115 Canvas */
+    --foreground: 220 20% 94%;      /* #ECEFF4 */
+    --panel: 222 18% 11%;           /* #161920 Panels/Sidebars */
+    --elevated: 222 19% 14%;        /* #1C2029 Elevated surfaces */
+    --card: 222 18% 11%;
+    --card-foreground: 220 20% 94%;
+    --popover: 222 19% 13%;
+    --popover-foreground: 220 20% 94%;
+    --primary: 239 84% 67%;         /* #6366F1 Electric Indigo */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 222 17% 16%;
+    --secondary-foreground: 220 20% 90%;
+    --muted: 222 16% 15%;
+    --muted-foreground: 220 12% 58%;
+    --accent: 222 17% 18%;
+    --accent-foreground: 220 20% 94%;
+    --destructive: 0 72% 54%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 221 17% 18%;          /* #262B36 hairline borders */
+    --input: 221 17% 20%;
+    --ring: 239 84% 67%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+    font-family: "Inter", "Noto Kufi Arabic", system-ui, -apple-system, sans-serif;
+  }
+
+  html[dir="rtl"],
+  html[dir="rtl"] body {
+    font-family: "Noto Kufi Arabic", "Inter", system-ui, sans-serif;
+  }
+}
+
+/* Custom hairline scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--border));
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.45);
+}
+
+/* Skeleton shimmer loader for streaming PDF pages */
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    hsl(var(--elevated)) 0%,
+    hsl(var(--border) / 0.85) 50%,
+    hsl(var(--elevated)) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s infinite linear;
+}
+
+/* Subtle glassmorphic floating action bar */
+.glass-bar {
+  background: hsl(var(--panel) / 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
