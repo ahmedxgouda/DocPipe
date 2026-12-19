@@ -664,7 +664,7 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
                 <Button
                   variant="ghost"
                   size="xs"
-                  disabled={selectedCount === 0}
+                  disabled={selectedCount === 0 || isRunning}
                   onClick={() => onTransformSelected("rotate90-cw")}
                   className="gap-1"
                 >
@@ -674,7 +674,7 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
                 <Button
                   variant="ghost"
                   size="xs"
-                  disabled={selectedCount === 0}
+                  disabled={selectedCount === 0 || isRunning}
                   onClick={() => onTransformSelected("auto-crop-margins")}
                   className="gap-1"
                 >

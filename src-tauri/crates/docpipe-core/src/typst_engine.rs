@@ -1,3 +1,4 @@
+use crate::cancel::CancelToken;
 use crate::markdown::{
     default_callout_title, normalize_headings, strip_obsidian_comments, strip_yaml_frontmatter,
     VaultImageResolver,
@@ -1622,11 +1623,34 @@ pub fn render_markdown_to_pdf_typst_with_progress<F>(
     opts: &MarkdownOptions,
     output_pdf_path: &Path,
     html_preview: String,
+    on_progress: F,
+) -> Result<MarkdownPdfResult>
+where
+    F: FnMut(StageProgressEvent),
+{
+    render_markdown_to_pdf_typst_with_cancel(
+        markdown,
+        opts,
+        output_pdf_path,
+        html_preview,
+        &CancelToken::new(),
+        on_progress,
+    )
+}
+
+/// Compile Markdown + Obsidian syntax directly to a PDF file while streaming progress events and checking cancellation.
+pub fn render_markdown_to_pdf_typst_with_cancel<F>(
+    markdown: &str,
+    opts: &MarkdownOptions,
+    output_pdf_path: &Path,
+    html_preview: String,
+    cancel: &CancelToken,
     mut on_progress: F,
 ) -> Result<MarkdownPdfResult>
 where
     F: FnMut(StageProgressEvent),
 {
+    cancel.check()?;
     on_progress(StageProgressEvent {
         stage: PipelineStage::Markdown,
         status: "running".to_string(),
@@ -1637,6 +1661,7 @@ where
     });
     let full = build_typst_document(markdown, opts, true);
 
+    cancel.check()?;
     on_progress(StageProgressEvent {
         stage: PipelineStage::Pdf,
         status: "running".to_string(),
@@ -1646,6 +1671,7 @@ where
         message: "Laying out paginated PDF document...".to_string(),
     });
     let mut doc = compile_typst_to_paged(full.source, full.vfiles)?;
+    cancel.check()?;
     let page_count = (doc.pages().len() as u32).max(1);
 
     // Measure exact front-matter pages (Cover + all TOC pages, including multi-page TOCs) directly
@@ -1661,6 +1687,7 @@ where
             .push(format!("docpipe-front-matter:{front_matter_pages}").into());
     }
 
+    cancel.check()?;
     on_progress(StageProgressEvent {
         stage: PipelineStage::Pdf,
         status: "running".to_string(),
@@ -1678,6 +1705,7 @@ where
         PipelineError::MarkdownPdf(format!("Typst PDF export error: {joined}"))
     })?;
 
+    cancel.check()?;
     on_progress(StageProgressEvent {
         stage: PipelineStage::Pdf,
         status: "running".to_string(),
@@ -1689,6 +1717,7 @@ where
     if let Some(parent) = output_pdf_path.parent() {
         std::fs::create_dir_all(parent)?;
     }
+    cancel.check()?;
     std::fs::write(output_pdf_path, &pdf_bytes)?;
 
     Ok(MarkdownPdfResult {

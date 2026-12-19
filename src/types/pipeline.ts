@@ -147,7 +147,7 @@ export interface ApkgExportSummary {
 
 export interface StageProgressEvent {
   stage: PipelineStage;
-  status: "running" | "completed" | "error";
+  status: "running" | "completed" | "error" | "cancelled";
   current: number;
   total: number;
   percent: number;

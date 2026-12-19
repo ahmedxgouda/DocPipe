@@ -11,6 +11,7 @@ import {
   Layers,
   Loader2,
   Moon,
+  Square,
   Sun,
 } from "lucide-react";
 import docpipeIcon from "../../docpipe-icon.svg";
@@ -38,6 +39,8 @@ interface HeaderPipelineBarProps {
   uiLocale: UiLocale;
   onToggleLocale: () => void;
   isRunning: boolean;
+  isCancelling: boolean;
+  onCancelPipeline: () => void;
   progress: StageProgressEvent | null;
   completedStages: Set<PipelineStage>;
   onOpenShortcuts: () => void;
@@ -68,6 +71,8 @@ export const HeaderPipelineBar: React.FC<HeaderPipelineBarProps> = ({
   uiLocale,
   onToggleLocale,
   isRunning,
+  isCancelling,
+  onCancelPipeline,
   progress,
   completedStages,
   onOpenShortcuts,
@@ -311,15 +316,34 @@ export const HeaderPipelineBar: React.FC<HeaderPipelineBarProps> = ({
           })}
         </div>
 
-        {/* Live execution feedback message */}
-        <div className="flex items-center gap-2 text-xs text-muted-foreground truncate">
-          {isRunning && progress ? (
-            <span className="flex items-center gap-2 font-mono text-[11px] text-primary">
-              <Loader2 className="h-3 w-3 animate-spin" />
-              {progress.message} ({Math.round(progress.percent)}%)
-            </span>
+        {/* Live execution feedback message & inline cancel button */}
+        <div className="flex items-center gap-2 text-xs text-muted-foreground min-w-0">
+          {isRunning ? (
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="flex items-center gap-1.5 font-mono text-[11px] text-primary min-w-0">
+                <Loader2 className="h-3 w-3 shrink-0 animate-spin" />
+                <span className="truncate">
+                  {isCancelling
+                    ? t.cancelling
+                    : progress
+                      ? `${progress.message} (${Math.round(progress.percent)}%)`
+                      : t.runningPipeline}
+                </span>
+              </span>
+              <Button
+                type="button"
+                variant="destructive"
+                size="xs"
+                disabled={isCancelling}
+                onClick={onCancelPipeline}
+                className="h-6 shrink-0 gap-1 px-2 text-[11px]"
+              >
+                <Square className="h-2.5 w-2.5 fill-current" />
+                <span>{isCancelling ? t.cancelling : t.cancelBtn}</span>
+              </Button>
+            </div>
           ) : (
-            <span className="font-mono text-[11px] text-muted-foreground/85">
+            <span className="font-mono text-[11px] text-muted-foreground/85 truncate">
               {PRESET_DEFINITIONS[preset].description}
             </span>
           )}

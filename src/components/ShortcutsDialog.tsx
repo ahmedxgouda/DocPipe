@@ -25,6 +25,7 @@ export const ShortcutsDialog: React.FC<ShortcutsDialogProps> = ({
     uiLocale === "ar"
       ? [
           { keys: ["Ctrl", "Enter"], desc: "تشغيل المسار النشط" },
+          { keys: ["Esc"], desc: "إلغاء المسار قيد التشغيل" },
           { keys: ["Space"], desc: "تحديد أو إلغاء تحديد الصفحة المركّز عليها" },
           { keys: ["←", "→", "↑", "↓"], desc: "التنقّل بين مصغرات الصفحات" },
           { keys: ["Alt", "1–4"], desc: "التبديل بين المسارات السريعة" },
@@ -32,6 +33,7 @@ export const ShortcutsDialog: React.FC<ShortcutsDialogProps> = ({
         ]
       : [
           { keys: ["Ctrl", "Enter"], desc: "Run active pipeline / primary CTA" },
+          { keys: ["Esc"], desc: "Cancel running pipeline" },
           { keys: ["Space"], desc: "Toggle selection on focused page thumbnail" },
           { keys: ["←", "→", "↑", "↓"], desc: "Navigate page thumbnails in grid" },
           { keys: ["Alt", "1–4"], desc: "Switch quick pipeline presets" },

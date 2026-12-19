@@ -1,5 +1,9 @@
 use crate::anki_connect::{build_note_fields, content_addressed_filename};
-use crate::types::{AnkiOptions, ApkgExportSummary, CardSubmission, PipelineError, Result};
+use crate::cancel::CancelToken;
+use crate::types::{
+    AnkiOptions, ApkgExportSummary, CardSubmission, PipelineError, PipelineStage, Result,
+    StageProgressEvent,
+};
 use chrono::Utc;
 use rusqlite::{params, Connection};
 use serde_json::json;
@@ -16,6 +20,21 @@ pub fn export_apkg_package(
     opts: &AnkiOptions,
     output_path: &Path,
 ) -> Result<ApkgExportSummary> {
+    export_apkg_package_with_cancel(cards, opts, output_path, &CancelToken::new(), |_| {})
+}
+
+/// Export selected cards into an `.apkg` archive while streaming progress and respecting cancellation.
+pub fn export_apkg_package_with_cancel<FProg>(
+    cards: &[CardSubmission],
+    opts: &AnkiOptions,
+    output_path: &Path,
+    cancel: &CancelToken,
+    mut on_progress: FProg,
+) -> Result<ApkgExportSummary>
+where
+    FProg: FnMut(StageProgressEvent),
+{
+    cancel.check()?;
     if cards.is_empty() {
         return Err(PipelineError::ApkgExport(
             "Cannot export an empty card queue".to_string(),
@@ -291,7 +310,22 @@ pub fn export_apkg_package(
             format!(" {} ", opts.tags.join(" "))
         };
 
+        let total = cards.len();
         for (i, card) in cards.iter().enumerate() {
+            if cancel.is_cancelled() {
+                drop(conn);
+                let _ = std::fs::remove_file(&tmp_db);
+                return Err(PipelineError::Cancelled);
+            }
+            on_progress(StageProgressEvent {
+                stage: PipelineStage::Anki,
+                status: "running".to_string(),
+                current: i,
+                total,
+                percent: 10.0 + (i as f32 / total as f32) * 50.0,
+                message: format!("Preparing card {}/{total} ({})...", i + 1, card.image_name),
+            });
+
             let img_bytes = std::fs::read(&card.image_path)?;
             let media_name = content_addressed_filename(&card.image_name, &img_bytes);
             let media_key = i.to_string();
@@ -326,30 +360,58 @@ pub fn export_apkg_package(
     }
 
     // Assemble ZIP archive
+    if cancel.is_cancelled() {
+        let _ = std::fs::remove_file(&tmp_db);
+        return Err(PipelineError::Cancelled);
+    }
     let db_bytes = std::fs::read(&tmp_db)?;
     let _ = std::fs::remove_file(&tmp_db);
 
-    let file = std::fs::File::create(output_path)?;
-    let mut zip = ZipWriter::new(file);
-    let zip_opts = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
-
-    zip.start_file("collection.anki2", zip_opts)
-        .map_err(|e| PipelineError::ApkgExport(e.to_string()))?;
-    zip.write_all(&db_bytes)?;
-
-    let media_json = serde_json::to_string(&media_manifest)?;
-    zip.start_file("media", zip_opts)
-        .map_err(|e| PipelineError::ApkgExport(e.to_string()))?;
-    zip.write_all(media_json.as_bytes())?;
-
-    for (key, data) in media_blobs {
-        zip.start_file(&key, zip_opts)
-            .map_err(|e| PipelineError::ApkgExport(e.to_string()))?;
-        zip.write_all(&data)?;
+    if cancel.is_cancelled() {
+        return Err(PipelineError::Cancelled);
     }
 
-    zip.finish()
-        .map_err(|e| PipelineError::ApkgExport(e.to_string()))?;
+    let total_blobs = media_blobs.len();
+    let zip_result: Result<()> = (|| {
+        let file = std::fs::File::create(output_path)?;
+        let mut zip = ZipWriter::new(file);
+        let zip_opts =
+            SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+
+        zip.start_file("collection.anki2", zip_opts)
+            .map_err(|e| PipelineError::ApkgExport(e.to_string()))?;
+        zip.write_all(&db_bytes)?;
+
+        let media_json = serde_json::to_string(&media_manifest)?;
+        zip.start_file("media", zip_opts)
+            .map_err(|e| PipelineError::ApkgExport(e.to_string()))?;
+        zip.write_all(media_json.as_bytes())?;
+
+        for (idx, (key, data)) in media_blobs.into_iter().enumerate() {
+            cancel.check()?;
+            on_progress(StageProgressEvent {
+                stage: PipelineStage::Anki,
+                status: "running".to_string(),
+                current: idx,
+                total: total_blobs,
+                percent: 65.0 + (idx as f32 / total_blobs.max(1) as f32) * 30.0,
+                message: format!("Packaging media {}/{total_blobs} into .apkg...", idx + 1),
+            });
+            zip.start_file(&key, zip_opts)
+                .map_err(|e| PipelineError::ApkgExport(e.to_string()))?;
+            zip.write_all(&data)?;
+        }
+
+        cancel.check()?;
+        zip.finish()
+            .map_err(|e| PipelineError::ApkgExport(e.to_string()))?;
+        Ok(())
+    })();
+
+    if let Err(err) = zip_result {
+        let _ = std::fs::remove_file(output_path);
+        return Err(err);
+    }
 
     let size_bytes = std::fs::metadata(output_path)?.len();
     Ok(ApkgExportSummary {
@@ -394,5 +456,49 @@ mod tests {
         assert_eq!(summary.card_count, 1);
         assert!(out.is_file());
         assert!(summary.size_bytes > 500);
+    }
+
+    #[test]
+    fn cancels_apkg_export_and_cleans_up_partial_files() {
+        let dir = tempdir().unwrap();
+        let img_path = dir.path().join("page_1.png");
+        let img = RgbaImage::from_pixel(16, 16, Rgba([99, 102, 241, 255]));
+        img.save(&img_path).unwrap();
+
+        let cards = vec![
+            CardSubmission {
+                id: "1".to_string(),
+                image_path: img_path.to_string_lossy().to_string(),
+                image_name: "page_1.png".to_string(),
+                front_text: "Q1".to_string(),
+                back_text: "A1".to_string(),
+                extra_text: None,
+            },
+            CardSubmission {
+                id: "2".to_string(),
+                image_path: img_path.to_string_lossy().to_string(),
+                image_name: "page_2.png".to_string(),
+                front_text: "Q2".to_string(),
+                back_text: "A2".to_string(),
+                extra_text: None,
+            },
+        ];
+
+        let out = dir.path().join("cancelled.apkg");
+        let cancel = CancelToken::new();
+        let cancel_on_progress = cancel.clone();
+        let res = export_apkg_package_with_cancel(
+            &cards,
+            &AnkiOptions::default(),
+            &out,
+            &cancel,
+            move |_ev| cancel_on_progress.cancel(),
+        );
+        assert!(matches!(res, Err(PipelineError::Cancelled)));
+        assert!(!out.exists(), "partial .apkg file should not exist after cancel");
+        assert!(
+            !out.with_extension("collection.anki2.tmp").exists(),
+            "temporary sqlite file should be cleaned up after cancel"
+        );
     }
 }

@@ -1,3 +1,4 @@
+use crate::cancel::CancelToken;
 use crate::image_ops::{encode_thumbnail_data_url, save_processed_image};
 use crate::page_range::parse_page_range;
 use crate::types::{
@@ -71,6 +72,31 @@ pub fn rasterize_pdf_streaming<FProg, FImg>(
     output_dir: &Path,
     page_range_expr: &str,
     opts: &ImageOptions,
+    on_progress: FProg,
+    on_image_ready: FImg,
+) -> Result<Vec<PageImage>>
+where
+    FProg: FnMut(StageProgressEvent),
+    FImg: FnMut(ImageReadyEvent),
+{
+    rasterize_pdf_streaming_with_cancel(
+        pdf_path,
+        output_dir,
+        page_range_expr,
+        opts,
+        &CancelToken::new(),
+        on_progress,
+        on_image_ready,
+    )
+}
+
+/// Rasterize selected pages of a PDF while cooperatively checking `cancel` before and after each page.
+pub fn rasterize_pdf_streaming_with_cancel<FProg, FImg>(
+    pdf_path: &Path,
+    output_dir: &Path,
+    page_range_expr: &str,
+    opts: &ImageOptions,
+    cancel: &CancelToken,
     mut on_progress: FProg,
     mut on_image_ready: FImg,
 ) -> Result<Vec<PageImage>>
@@ -78,6 +104,7 @@ where
     FProg: FnMut(StageProgressEvent),
     FImg: FnMut(ImageReadyEvent),
 {
+    cancel.check()?;
     if !pdf_path.is_file() {
         return Err(PipelineError::PdfRaster(format!(
             "PDF file not found: {}",
@@ -86,8 +113,10 @@ where
     }
 
     let bytes = std::fs::read(pdf_path)?;
+    cancel.check()?;
     let pdf = Pdf::new(Arc::new(bytes))
         .map_err(|e| PipelineError::PdfRaster(format!("Failed to parse PDF: {e:?}")))?;
+    cancel.check()?;
 
     let pdf_pages = pdf.pages();
     let total_pdf_pages = pdf_pages.len() as u32;
@@ -109,6 +138,7 @@ where
     let mut results = Vec::with_capacity(total);
 
     for (idx, &page_num) in selected_pages.iter().enumerate() {
+        cancel.check()?;
         on_progress(StageProgressEvent {
             stage: PipelineStage::Images,
             status: "running".to_string(),
@@ -137,6 +167,7 @@ where
             &render_settings,
             &pixmap_settings,
         );
+        cancel.check()?;
 
         let pw = pixmap.width() as u32;
         let ph = pixmap.height() as u32;
@@ -151,6 +182,7 @@ where
 
         let (width, height, size_bytes) = save_processed_image(&decoded, &final_path, opts)?;
         let thumbnail_data_url = encode_thumbnail_data_url(&decoded, 480)?;
+        cancel.check()?;
 
         let page_img = PageImage {
             id: Uuid::new_v4().to_string(),
@@ -176,6 +208,7 @@ where
         results.push(page_img);
     }
 
+    cancel.check()?;
     on_progress(StageProgressEvent {
         stage: PipelineStage::Images,
         status: "completed".to_string(),
@@ -186,4 +219,55 @@ where
     });
 
     Ok(results)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::markdown::render_markdown_to_pdf;
+    use crate::types::{MarkdownOptions, PdfTheme};
+
+    #[test]
+    fn cancels_pdf_rasterization_mid_loop() {
+        let dir = tempfile::tempdir().unwrap();
+        let pdf_path = dir.path().join("multi.pdf");
+        let md = "# Test\n\n## Page One\n\nFirst section.\n\n## Page Two\n\nSecond section.\n\n## Page Three\n\nThird section.\n";
+        let rendered = render_markdown_to_pdf(
+            md,
+            &MarkdownOptions {
+                title: "Multi".to_string(),
+                theme: PdfTheme::ArabicBook,
+                include_cover: true,
+                include_toc: false,
+                rtl: false,
+                ..Default::default()
+            },
+            &pdf_path,
+        )
+        .unwrap();
+        assert!(rendered.page_count >= 3);
+
+        let out_dir = dir.path().join("pages");
+        let cancel = CancelToken::new();
+        let cancel_after_first = cancel.clone();
+        let mut emitted = 0usize;
+
+        let res = rasterize_pdf_streaming_with_cancel(
+            &pdf_path,
+            &out_dir,
+            "",
+            &ImageOptions {
+                dpi: 96,
+                ..Default::default()
+            },
+            &cancel,
+            |_| {},
+            |_| {
+                emitted += 1;
+                cancel_after_first.cancel();
+            },
+        );
+        assert!(matches!(res, Err(PipelineError::Cancelled)));
+        assert_eq!(emitted, 1, "should stop immediately after first page when cancelled");
+    }
 }

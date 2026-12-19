@@ -1,3 +1,4 @@
+use crate::cancel::CancelToken;
 use crate::types::{
     AnkiMetadata, AnkiOptions, AnkiPushSummary, AnkiStatus, CardSubmission, PipelineError,
     PipelineStage, Result, StageProgressEvent,
@@ -68,6 +69,23 @@ impl AnkiConnectClient {
             .ok_or_else(|| PipelineError::AnkiConnect(format!("Empty result for action '{action}'")))
     }
 
+    async fn invoke_cancellable<T: for<'de> Deserialize<'de>>(
+        &self,
+        action: &str,
+        params: Option<Value>,
+        cancel: &CancelToken,
+    ) -> Result<T> {
+        cancel.check()?;
+        tokio::select! {
+            biased;
+            _ = cancel.wait_cancelled() => Err(PipelineError::Cancelled),
+            res = self.invoke(action, params) => {
+                cancel.check()?;
+                res
+            }
+        }
+    }
+
     /// Gracefully test whether AnkiConnect is reachable.
     pub async fn check_status(&self) -> AnkiStatus {
         match self.invoke::<u32>("version", None).await {
@@ -135,11 +153,27 @@ impl AnkiConnectClient {
         &self,
         cards: &[CardSubmission],
         opts: &AnkiOptions,
+        on_progress: FProg,
+    ) -> Result<AnkiPushSummary>
+    where
+        FProg: FnMut(StageProgressEvent),
+    {
+        self.push_cards_with_cancel(cards, opts, &CancelToken::new(), on_progress)
+            .await
+    }
+
+    /// Upload media files and create notes while cooperatively checking `cancel` between and during HTTP calls.
+    pub async fn push_cards_with_cancel<FProg>(
+        &self,
+        cards: &[CardSubmission],
+        opts: &AnkiOptions,
+        cancel: &CancelToken,
         mut on_progress: FProg,
     ) -> Result<AnkiPushSummary>
     where
         FProg: FnMut(StageProgressEvent),
     {
+        cancel.check()?;
         if cards.is_empty() {
             return Ok(AnkiPushSummary {
                 added: 0,
@@ -160,11 +194,18 @@ impl AnkiConnectClient {
             message: format!("Ensuring deck '{}' exists...", opts.deck_name),
         });
 
-        self.create_deck(&opts.deck_name).await?;
+        let _: i64 = self
+            .invoke_cancellable(
+                "createDeck",
+                Some(json!({ "deck": opts.deck_name })),
+                cancel,
+            )
+            .await?;
 
         let mut notes_payload = Vec::with_capacity(total);
 
         for (idx, card) in cards.iter().enumerate() {
+            cancel.check()?;
             on_progress(StageProgressEvent {
                 stage: PipelineStage::Anki,
                 status: "running".to_string(),
@@ -175,9 +216,19 @@ impl AnkiConnectClient {
             });
 
             let img_bytes = std::fs::read(&card.image_path)?;
+            cancel.check()?;
             let hashed_filename = content_addressed_filename(&card.image_name, &img_bytes);
             let b64 = base64::engine::general_purpose::STANDARD.encode(&img_bytes);
-            self.store_media_file(&hashed_filename, &b64).await?;
+            let _: String = self
+                .invoke_cancellable(
+                    "storeMediaFile",
+                    Some(json!({
+                        "filename": hashed_filename,
+                        "data": b64,
+                    })),
+                    cancel,
+                )
+                .await?;
 
             let fields = build_note_fields(card, opts, &hashed_filename);
             notes_payload.push(json!({
@@ -191,6 +242,7 @@ impl AnkiConnectClient {
             }));
         }
 
+        cancel.check()?;
         on_progress(StageProgressEvent {
             stage: PipelineStage::Anki,
             status: "running".to_string(),
@@ -207,7 +259,11 @@ impl AnkiConnectClient {
 
         // Batch create via `addNotes`; AnkiConnect returns a Vec<Option<i64>>
         match self
-            .invoke::<Vec<Option<i64>>>("addNotes", Some(json!({ "notes": notes_payload })))
+            .invoke_cancellable::<Vec<Option<i64>>>(
+                "addNotes",
+                Some(json!({ "notes": notes_payload })),
+                cancel,
+            )
             .await
         {
             Ok(ids) => {
@@ -222,14 +278,17 @@ impl AnkiConnectClient {
                     }
                 }
             }
+            Err(PipelineError::Cancelled) => return Err(PipelineError::Cancelled),
             Err(batch_err) => {
                 // Fallback to per-note insertion so we report granular errors
                 for (i, note) in notes_payload.into_iter().enumerate() {
+                    cancel.check()?;
                     match self
-                        .invoke::<i64>("addNote", Some(json!({ "note": note })))
+                        .invoke_cancellable::<i64>("addNote", Some(json!({ "note": note })), cancel)
                         .await
                     {
                         Ok(_) => added += 1,
+                        Err(PipelineError::Cancelled) => return Err(PipelineError::Cancelled),
                         Err(e) => {
                             let msg = e.to_string();
                             if msg.to_lowercase().contains("duplicate") {
@@ -251,6 +310,7 @@ impl AnkiConnectClient {
             }
         }
 
+        cancel.check()?;
         on_progress(StageProgressEvent {
             stage: PipelineStage::Anki,
             status: "completed".to_string(),

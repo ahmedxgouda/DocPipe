@@ -22,6 +22,8 @@ pub enum PipelineError {
     Serde(#[from] serde_json::Error),
     #[error("HTTP error: {0}")]
     Http(#[from] reqwest::Error),
+    #[error("Pipeline cancelled")]
+    Cancelled,
 }
 
 pub type Result<T> = std::result::Result<T, PipelineError>;
@@ -376,7 +378,7 @@ pub enum ImageTransformOp {
 #[serde(rename_all = "camelCase")]
 pub struct StageProgressEvent {
     pub stage: PipelineStage,
-    pub status: String, // "running" | "completed" | "error"
+    pub status: String, // "running" | "completed" | "error" | "cancelled"
     pub current: usize,
     pub total: usize,
     pub percent: f32,

@@ -1,8 +1,9 @@
+use crate::cancel::CancelToken;
 use crate::types::{
     MarkdownOptions, MarkdownPdfResult, PageSize, PdfTheme, PipelineStage, Result,
     StageProgressEvent,
 };
-use crate::typst_engine::render_markdown_to_pdf_typst_with_progress;
+use crate::typst_engine::render_markdown_to_pdf_typst_with_cancel;
 use pulldown_cmark::{html, Options, Parser};
 use regex::{Captures, Regex};
 use std::collections::HashMap;
@@ -1528,11 +1529,32 @@ pub fn render_markdown_to_pdf_with_progress<F>(
     markdown: &str,
     opts: &MarkdownOptions,
     output_pdf_path: &Path,
+    on_progress: F,
+) -> Result<MarkdownPdfResult>
+where
+    F: FnMut(StageProgressEvent),
+{
+    render_markdown_to_pdf_with_cancel(
+        markdown,
+        opts,
+        output_pdf_path,
+        &CancelToken::new(),
+        on_progress,
+    )
+}
+
+/// Render Markdown content to a Book PDF while streaming progress updates and respecting cancellation.
+pub fn render_markdown_to_pdf_with_cancel<F>(
+    markdown: &str,
+    opts: &MarkdownOptions,
+    output_pdf_path: &Path,
+    cancel: &CancelToken,
     mut on_progress: F,
 ) -> Result<MarkdownPdfResult>
 where
     F: FnMut(StageProgressEvent),
 {
+    cancel.check()?;
     on_progress(StageProgressEvent {
         stage: PipelineStage::Markdown,
         status: "running".to_string(),
@@ -1542,11 +1564,13 @@ where
         message: "Compiling Markdown & theme stylesheet...".to_string(),
     });
     let html_preview = markdown_to_html_document(markdown, opts);
-    render_markdown_to_pdf_typst_with_progress(
+    cancel.check()?;
+    render_markdown_to_pdf_typst_with_cancel(
         markdown,
         opts,
         output_pdf_path,
         html_preview,
+        cancel,
         on_progress,
     )
 }
@@ -1711,5 +1735,35 @@ mod tests {
                 "expected strictly increasing progress milestones, got {percents:?}"
             );
         }
+    }
+
+    #[test]
+    fn cancels_markdown_pdf_render_without_writing_output() {
+        let dir = tempfile::tempdir().unwrap();
+        let pdf_path = dir.path().join("should_not_exist.pdf");
+        let md = "# Cancel Test\n\n## Section 1\n\nBody text.\n";
+        let cancel = CancelToken::new();
+        let trigger = cancel.clone();
+
+        let res = render_markdown_to_pdf_with_cancel(
+            md,
+            &MarkdownOptions {
+                title: "Cancel Test".to_string(),
+                theme: PdfTheme::AcademicClean,
+                include_cover: false,
+                include_toc: false,
+                rtl: false,
+                ..Default::default()
+            },
+            &pdf_path,
+            &cancel,
+            move |ev| {
+                if ev.percent >= 20.0 {
+                    trigger.cancel();
+                }
+            },
+        );
+        assert!(matches!(res, Err(crate::types::PipelineError::Cancelled)));
+        assert!(!pdf_path.exists(), "cancelled PDF render must not write output file");
     }
 }

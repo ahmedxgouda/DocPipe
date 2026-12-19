@@ -6,6 +6,7 @@ import {
   RefreshCw,
   Send,
   Sparkles,
+  Square,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TRANSLATIONS, type UiLocale } from "@/lib/i18n";
@@ -20,9 +21,11 @@ interface BottomStatusBarProps {
   selectedCardCount: number;
   estimatedMdPages: number;
   isRunning: boolean;
+  isCancelling: boolean;
   canRun: boolean;
   statusBanner: { kind: "success" | "error" | "info"; text: string } | null;
   onRunPrimaryAction: () => void;
+  onCancelPipeline: () => void;
 }
 
 export const BottomStatusBar: React.FC<BottomStatusBarProps> = ({
@@ -33,9 +36,11 @@ export const BottomStatusBar: React.FC<BottomStatusBarProps> = ({
   selectedCardCount,
   estimatedMdPages,
   isRunning,
+  isCancelling,
   canRun,
   statusBanner,
   onRunPrimaryAction,
+  onCancelPipeline,
 }) => {
   const t = TRANSLATIONS[uiLocale];
 
@@ -126,6 +131,15 @@ export const BottomStatusBar: React.FC<BottomStatusBarProps> = ({
           >
             <span className="truncate">{statusBanner.text}</span>
           </div>
+        ) : isRunning ? (
+          <div className="flex items-center gap-3 font-mono text-[10.5px] text-muted-foreground">
+            <span>
+              <kbd className="rounded border border-border bg-elevated px-1.5 py-0.5 text-[10px]">
+                Esc
+              </kbd>{" "}
+              {t.cancelHint}
+            </span>
+          </div>
         ) : (
           <div className="flex items-center gap-3 font-mono text-[10.5px] text-muted-foreground">
             <span>
@@ -150,16 +164,33 @@ export const BottomStatusBar: React.FC<BottomStatusBarProps> = ({
         )}
       </div>
 
-      {/* End: Adaptive Primary CTA Button */}
-      <Button
-        size="sm"
-        disabled={!canRun || isRunning}
-        onClick={onRunPrimaryAction}
-        className="h-8 gap-2 px-4 font-semibold"
-      >
-        <CtaIcon className={cn("h-3.5 w-3.5", isRunning && "animate-spin")} />
-        <span>{getCtaLabel()}</span>
-      </Button>
+      {/* End: Adaptive Primary CTA or Cancel Button */}
+      {isRunning ? (
+        <Button
+          size="sm"
+          variant="destructive"
+          disabled={isCancelling}
+          onClick={onCancelPipeline}
+          className="h-8 gap-2 px-4 font-semibold"
+        >
+          {isCancelling ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <Square className="h-3 w-3 fill-current" />
+          )}
+          <span>{isCancelling ? t.cancelling : t.cancelPipeline}</span>
+        </Button>
+      ) : (
+        <Button
+          size="sm"
+          disabled={!canRun}
+          onClick={onRunPrimaryAction}
+          className="h-8 gap-2 px-4 font-semibold"
+        >
+          <CtaIcon className="h-3.5 w-3.5" />
+          <span>{getCtaLabel()}</span>
+        </Button>
+      )}
     </footer>
   );
 };

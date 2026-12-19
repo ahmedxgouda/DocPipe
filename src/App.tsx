@@ -7,13 +7,14 @@ import { MissingImagesDialog } from "@/components/MissingImagesDialog";
 import { RightCardQueue } from "@/components/RightCardQueue";
 import { ShortcutsDialog } from "@/components/ShortcutsDialog";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import type { UiLocale } from "@/lib/i18n";
+import { TRANSLATIONS, type UiLocale } from "@/lib/i18n";
 import {
   estimateMarkdownLayout,
   SAMPLE_ARABIC_MARKDOWN,
   SAMPLE_ENGLISH_MARKDOWN,
 } from "@/lib/markdown-preview";
 import {
+  cancelPipeline,
   checkAnkiConnection,
   checkMissingMarkdownImages,
   createAnkiDeck,
@@ -22,17 +23,20 @@ import {
   getAnkiMetadata,
   importImageFiles,
   inspectPdfFile,
+  isPipelineCancelledError,
   loadUserPreferences,
   measureMarkdownLayout,
   pickDirectoryDialog,
   pickFilesDialog,
   pickSavePathDialog,
+  PipelineCancelledError,
   pushCardsToAnki,
   rasterizePdfPages,
   readTextFile,
   saveUserPreferences,
   subscribePipelineEvents,
   transformImage,
+  type PipelineCallControl,
 } from "@/lib/tauri-api";
 import {
   detectFileKind,
@@ -171,6 +175,12 @@ export function App() {
 
   // Pipeline execution & UI feedback state
   const [isRunning, setIsRunning] = useState(false);
+  const [isCancelling, setIsCancelling] = useState(false);
+  const activeRunRef = useRef<{
+    runId: string;
+    controller: AbortController;
+  } | null>(null);
+  const runSeqRef = useRef(0);
   const [progress, setProgress] = useState<StageProgressEvent | null>(null);
   const [completedStages, setCompletedStages] = useState<Set<PipelineStage>>(
     new Set()
@@ -197,6 +207,51 @@ export function App() {
       setStatusBanner({ kind, text });
     },
     []
+  );
+
+  const beginPipelineRun = useCallback((): PipelineCallControl & {
+    runId: string;
+    signal: AbortSignal;
+  } => {
+    const runId = `run-${Date.now()}-${++runSeqRef.current}`;
+    const controller = new AbortController();
+    activeRunRef.current = { runId, controller };
+    setIsRunning(true);
+    setIsCancelling(false);
+    return { runId, signal: controller.signal };
+  }, []);
+
+  const endPipelineRun = useCallback((runId: string) => {
+    if (activeRunRef.current?.runId === runId) {
+      activeRunRef.current = null;
+    }
+    setIsRunning(false);
+    setIsCancelling(false);
+    setProgress(null);
+    setPendingSkeletonCount(0);
+  }, []);
+
+  const handleCancelPipeline = useCallback(() => {
+    const current = activeRunRef.current;
+    if (!current) {
+      void cancelPipeline(null);
+      return;
+    }
+    if (current.controller.signal.aborted) return;
+    setIsCancelling(true);
+    current.controller.abort();
+    void cancelPipeline(current.runId);
+  }, []);
+
+  const handlePipelineError = useCallback(
+    (err: unknown, signal?: AbortSignal) => {
+      if (isPipelineCancelledError(err) || signal?.aborted) {
+        notify("info", TRANSLATIONS[uiLocale].pipelineCancelled);
+      } else {
+        notify("error", String(err));
+      }
+    },
+    [notify, uiLocale]
   );
 
   // Auto-dismiss info/success banners after 6 seconds
@@ -291,8 +346,12 @@ export function App() {
       targetPdfPath: string,
       rangeExpr: string,
       expectedCount: number,
-      titleHint?: string
+      titleHint?: string,
+      control?: PipelineCallControl
     ): Promise<CanvasItem[]> => {
+      if (control?.signal?.aborted) {
+        throw new PipelineCancelledError();
+      }
       setItems([]);
       setPendingSkeletonCount(Math.max(1, expectedCount));
       setCenterView("grid");
@@ -308,14 +367,21 @@ export function App() {
             markdownOpts.theme === "arabic-book-dark" ||
             markdownOpts.theme === "minimal-dark",
           rtl: markdownOpts.rtl,
-          onProgress: (ev) => setProgress(ev),
+          onProgress: (ev) => {
+            if (!control?.signal?.aborted) setProgress(ev);
+          },
           onImageReady: (ev) => {
+            if (control?.signal?.aborted) return;
             setItems((prev) => [...prev, pageImageToCanvasItem(ev.image)]);
             setPendingSkeletonCount((c) => Math.max(0, c - 1));
           },
-        }
+        },
+        control
       );
 
+      if (control?.signal?.aborted) {
+        throw new PipelineCancelledError();
+      }
       setPendingSkeletonCount(0);
       const canvasItems = rendered.map(pageImageToCanvasItem);
       setItems(canvasItems);
@@ -329,7 +395,7 @@ export function App() {
   // Handle native file paths (from Tauri file dialog or OS drag-drop)
   const handleNativeFilePaths = useCallback(
     async (paths: string[]) => {
-      if (!paths.length) return;
+      if (!paths.length || activeRunRef.current) return;
       const firstKind = detectFileKind(paths[0]);
       const detectedPreset = presetForFileKind(firstKind, preset);
       if (detectedPreset && detectedPreset !== preset) {
@@ -361,9 +427,19 @@ export function App() {
         }
       } else if (firstKind === "pdf") {
         const pdfPath = paths[0];
-        setIsRunning(true);
+        const control = beginPipelineRun();
+        setStatusBanner(null);
         try {
-          const meta = await inspectPdfFile(pdfPath);
+          setProgress({
+            stage: "pdf",
+            status: "running",
+            current: 0,
+            total: 1,
+            percent: 5,
+            message: "Inspecting PDF document...",
+          });
+          const meta = await inspectPdfFile(pdfPath, control);
+          if (control.signal.aborted) throw new PipelineCancelledError();
           const fmPages =
             meta.frontMatterPages &&
             meta.frontMatterPages > 0 &&
@@ -376,7 +452,13 @@ export function App() {
           setPdfMeta(meta);
           setPageRange(bodyRange);
           setLastPdfResult(null);
-          await runRasterizePdf(pdfPath, bodyRange, bodyCount, meta.fileName);
+          await runRasterizePdf(
+            pdfPath,
+            bodyRange,
+            bodyCount,
+            meta.fileName,
+            control
+          );
           notify(
             "success",
             fmPages > 0
@@ -384,28 +466,41 @@ export function App() {
               : `Loaded ${meta.fileName} (${meta.pageCount} pages)`
           );
         } catch (err) {
-          notify("error", String(err));
+          handlePipelineError(err, control.signal);
         } finally {
-          setIsRunning(false);
-          setPendingSkeletonCount(0);
+          endPipelineRun(control.runId);
         }
       } else if (firstKind === "image") {
         const imgPaths = paths.filter((p) => detectFileKind(p) === "image");
-        setIsRunning(true);
+        const control = beginPipelineRun();
+        setStatusBanner(null);
+        setCenterView("grid");
         try {
-          const imported = await importImageFiles(imgPaths);
+          const imported = await importImageFiles(imgPaths, control);
+          if (control.signal.aborted) throw new PipelineCancelledError();
           const next = imported.map(pageImageToCanvasItem);
-          setItems((prev) => [...prev, ...next]);
-          setCenterView("grid");
+          setItems((prev) => {
+            const seen = new Set(prev.map((i) => i.id));
+            const unique = next.filter((i) => !seen.has(i.id));
+            return [...prev, ...unique];
+          });
           notify("success", `Imported ${next.length} image(s)`);
         } catch (err) {
-          notify("error", String(err));
+          handlePipelineError(err, control.signal);
         } finally {
-          setIsRunning(false);
+          endPipelineRun(control.runId);
         }
       }
     },
-    [markdownOpts, notify, preset, runRasterizePdf]
+    [
+      beginPipelineRun,
+      endPipelineRun,
+      handlePipelineError,
+      markdownOpts,
+      notify,
+      preset,
+      runRasterizePdf,
+    ]
   );
 
   // Subscribe to Tauri v2 backend streaming events
@@ -413,12 +508,16 @@ export function App() {
     let unlisten: (() => void) | undefined;
     subscribePipelineEvents(
       (ev) => {
+        const active = activeRunRef.current;
+        if (!active || active.controller.signal.aborted) return;
         setProgress(ev);
         if (ev.status === "completed") {
           setCompletedStages((prev) => new Set(prev).add(ev.stage));
         }
       },
       (ev) => {
+        const active = activeRunRef.current;
+        if (!active || active.controller.signal.aborted) return;
         setItems((prev) => {
           if (prev.some((i) => i.id === ev.image.id)) return prev;
           return [...prev, pageImageToCanvasItem(ev.image)];
@@ -440,7 +539,7 @@ export function App() {
   const handleBrowserFileDrop = useCallback(
     async (fileList: FileList) => {
       const files = Array.from(fileList);
-      if (!files.length) return;
+      if (!files.length || activeRunRef.current) return;
       const firstKind = detectFileKind(files[0].name);
       const nextPreset = presetForFileKind(firstKind, preset);
       if (nextPreset && nextPreset !== preset) {
@@ -459,7 +558,8 @@ export function App() {
         notify("info", `Auto-detected Markdown: ${file.name}`);
       } else if (firstKind === "pdf") {
         const file = files[0];
-        setIsRunning(true);
+        const control = beginPipelineRun();
+        setStatusBanner(null);
         try {
           const fakeMeta: PdfMetadata = {
             path: file.name,
@@ -470,46 +570,81 @@ export function App() {
           };
           setPdfMeta(fakeMeta);
           setPageRange("");
-          await runRasterizePdf(file.name, "", fakeMeta.pageCount, file.name);
+          await runRasterizePdf(
+            file.name,
+            "",
+            fakeMeta.pageCount,
+            file.name,
+            control
+          );
           notify("success", `Auto-detected PDF: ${file.name}`);
+        } catch (err) {
+          handlePipelineError(err, control.signal);
         } finally {
-          setIsRunning(false);
+          endPipelineRun(control.runId);
         }
       } else if (firstKind === "image") {
         const imgFiles = files.filter((f) => detectFileKind(f.name) === "image");
-        const loaded: CanvasItem[] = [];
-        for (let i = 0; i < imgFiles.length; i++) {
-          const f = imgFiles[i];
-          const dataUrl = await new Promise<string>((resolve) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(String(reader.result || ""));
-            reader.readAsDataURL(f);
-          });
-          loaded.push({
-            id: `img-${Date.now()}-${i}`,
-            pageNumber: items.length + i + 1,
-            name: f.name,
-            path: f.name,
-            thumbnailDataUrl: dataUrl,
-            width: 1200,
-            height: 1600,
-            sizeBytes: f.size,
-            format: f.name.toLowerCase().endsWith(".webp") ? "webp" : "png",
-            dpi: null,
-            rotation: 0,
-            cropped: false,
-            selected: true,
-            frontText: "",
-            backText: "",
-            extraText: "",
-          });
-        }
-        setItems((prev) => [...prev, ...loaded]);
+        const control = beginPipelineRun();
+        setStatusBanner(null);
         setCenterView("grid");
-        notify("success", `Imported ${loaded.length} image(s)`);
+        try {
+          const loaded: CanvasItem[] = [];
+          for (let i = 0; i < imgFiles.length; i++) {
+            if (control.signal.aborted) throw new PipelineCancelledError();
+            setProgress({
+              stage: "images",
+              status: "running",
+              current: i,
+              total: imgFiles.length,
+              percent: (i / imgFiles.length) * 100,
+              message: `Importing image ${i + 1}/${imgFiles.length}...`,
+            });
+            const f = imgFiles[i];
+            const dataUrl = await new Promise<string>((resolve) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(String(reader.result || ""));
+              reader.readAsDataURL(f);
+            });
+            if (control.signal.aborted) throw new PipelineCancelledError();
+            const item: CanvasItem = {
+              id: `img-${Date.now()}-${i}`,
+              pageNumber: items.length + i + 1,
+              name: f.name,
+              path: f.name,
+              thumbnailDataUrl: dataUrl,
+              width: 1200,
+              height: 1600,
+              sizeBytes: f.size,
+              format: f.name.toLowerCase().endsWith(".webp") ? "webp" : "png",
+              dpi: null,
+              rotation: 0,
+              cropped: false,
+              selected: true,
+              frontText: "",
+              backText: "",
+              extraText: "",
+            };
+            loaded.push(item);
+            setItems((prev) => [...prev, item]);
+          }
+          notify("success", `Imported ${loaded.length} image(s)`);
+        } catch (err) {
+          handlePipelineError(err, control.signal);
+        } finally {
+          endPipelineRun(control.runId);
+        }
       }
     },
-    [items.length, notify, preset, runRasterizePdf]
+    [
+      beginPipelineRun,
+      endPipelineRun,
+      handlePipelineError,
+      items.length,
+      notify,
+      preset,
+      runRasterizePdf,
+    ]
   );
 
   // Load Arabic or English sample Markdown
@@ -592,16 +727,23 @@ export function App() {
 
   // Transform a single image (rotate 90° or auto-crop margins)
   const handleTransformItem = useCallback(
-    async (id: string, op: ImageTransformOp) => {
+    async (
+      id: string,
+      op: ImageTransformOp,
+      control?: PipelineCallControl
+    ) => {
       const target = items.find((i) => i.id === id);
       if (!target) return;
+      if (control?.signal?.aborted) {
+        throw new PipelineCancelledError();
+      }
       setItems((prev) =>
         prev.map((it) => (it.id === id ? { ...it, transforming: true } : it))
       );
 
       try {
         if (isTauriRuntime()) {
-          const updated = await transformImage(target.path, op);
+          const updated = await transformImage(target.path, op, control);
           setItems((prev) =>
             prev.map((it) =>
               it.id === id
@@ -623,6 +765,9 @@ export function App() {
             target.thumbnailDataUrl,
             op
           );
+          if (control?.signal?.aborted) {
+            throw new PipelineCancelledError();
+          }
           setItems((prev) =>
             prev.map((it) =>
               it.id === id
@@ -648,6 +793,9 @@ export function App() {
         setItems((prev) =>
           prev.map((it) => (it.id === id ? { ...it, transforming: false } : it))
         );
+        if (isPipelineCancelledError(err) || control?.signal?.aborted) {
+          throw new PipelineCancelledError();
+        }
         notify("error", `Transform failed: ${String(err)}`);
       }
     },
@@ -656,17 +804,43 @@ export function App() {
 
   const handleTransformSelected = useCallback(
     async (op: ImageTransformOp) => {
+      if (activeRunRef.current) return;
       const selected = items.filter((i) => i.selected);
-      for (const item of selected) {
-        await handleTransformItem(item.id, op);
+      if (selected.length === 0) return;
+      const control = beginPipelineRun();
+      setStatusBanner(null);
+      try {
+        for (let i = 0; i < selected.length; i++) {
+          if (control.signal.aborted) throw new PipelineCancelledError();
+          const item = selected[i];
+          setProgress({
+            stage: "images",
+            status: "running",
+            current: i,
+            total: selected.length,
+            percent: (i / selected.length) * 100,
+            message: `Transforming image ${i + 1}/${selected.length} (${item.name})...`,
+          });
+          await handleTransformItem(item.id, op, control);
+        }
+      } catch (err) {
+        handlePipelineError(err, control.signal);
+      } finally {
+        endPipelineRun(control.runId);
       }
     },
-    [handleTransformItem, items]
+    [
+      beginPipelineRun,
+      endPipelineRun,
+      handlePipelineError,
+      handleTransformItem,
+      items,
+    ]
   );
 
   // Continue from MD -> PDF directly into Images -> Anki (automatically skipping Cover & Index!)
   const handleContinueToImages = useCallback(async () => {
-    if (!lastPdfResult) return;
+    if (!lastPdfResult || activeRunRef.current) return;
     setPreset("pdf-to-anki");
     const bodyRange =
       lastPdfResult.frontMatterPages > 0
@@ -685,13 +859,15 @@ export function App() {
     });
     setPageRange(bodyRange);
 
-    setIsRunning(true);
+    const control = beginPipelineRun();
+    setStatusBanner(null);
     try {
       await runRasterizePdf(
         lastPdfResult.pdfPath,
         bodyRange,
         bodyCount,
-        markdownOpts.title
+        markdownOpts.title,
+        control
       );
       notify(
         "success",
@@ -700,15 +876,26 @@ export function App() {
           : `Rendered ${bodyCount} pages ready for Anki`
       );
     } catch (err) {
-      notify("error", String(err));
+      handlePipelineError(err, control.signal);
     } finally {
-      setIsRunning(false);
+      endPipelineRun(control.runId);
     }
-  }, [lastPdfResult, markdownOpts.title, notify, runRasterizePdf]);
+  }, [
+    beginPipelineRun,
+    endPipelineRun,
+    handlePipelineError,
+    lastPdfResult,
+    markdownOpts.title,
+    notify,
+    runRasterizePdf,
+  ]);
 
   // Push or Export selected cards to Anki / .apkg
   const deliverCardsToAnki = useCallback(
-    async (cardItems: CanvasItem[]) => {
+    async (cardItems: CanvasItem[], control?: PipelineCallControl) => {
+      if (control?.signal?.aborted) {
+        throw new PipelineCancelledError();
+      }
       const selected = cardItems.filter((i) => i.selected);
       if (selected.length === 0) {
         notify("error", "Select at least one page or image first.");
@@ -732,7 +919,13 @@ export function App() {
           percent: 30,
           message: `Pushing ${submissions.length} cards to ${ankiOpts.deckName}...`,
         });
-        const summary = await pushCardsToAnki(submissions, ankiOpts, ankiUrl);
+        const summary = await pushCardsToAnki(
+          submissions,
+          ankiOpts,
+          ankiUrl,
+          control
+        );
+        if (control?.signal?.aborted) throw new PipelineCancelledError();
         setCompletedStages((prev) => new Set(prev).add("anki"));
         notify(
           "success",
@@ -746,15 +939,22 @@ export function App() {
         const defaultName = `${ankiOpts.deckName.replace(/[^a-zA-Z0-9\u0600-\u06FF_-]+/g, "_") || "deck"}.apkg`;
         const outPath = await pickSavePathDialog(defaultName, "apkg");
         if (!outPath) return;
+        if (control?.signal?.aborted) throw new PipelineCancelledError();
         setProgress({
           stage: "anki",
           status: "running",
           current: 0,
           total: submissions.length,
-          percent: 50,
+          percent: 15,
           message: `Packaging ${submissions.length} cards into .apkg...`,
         });
-        const summary = await exportCardsToApkg(submissions, ankiOpts, outPath);
+        const summary = await exportCardsToApkg(
+          submissions,
+          ankiOpts,
+          outPath,
+          control
+        );
+        if (control?.signal?.aborted) throw new PipelineCancelledError();
         setCompletedStages((prev) => new Set(prev).add("anki"));
         notify(
           "success",
@@ -768,7 +968,7 @@ export function App() {
   // Execute the primary pipeline action (with optional override MarkdownOptions when resuming after picking imagesDir)
   const executePrimaryAction = useCallback(
     async (overrideMdOpts?: MarkdownOptions, skipImageCheck = false) => {
-      if (isRunning) return;
+      if (isRunning || activeRunRef.current) return;
       const effectiveMdOpts = overrideMdOpts ?? markdownOpts;
 
       // Before rendering Markdown -> PDF, check if any pasted images are unresolved
@@ -793,7 +993,7 @@ export function App() {
         }
       }
 
-      setIsRunning(true);
+      const control = beginPipelineRun();
       setCompletedStages(new Set());
       setStatusBanner(null);
 
@@ -802,6 +1002,7 @@ export function App() {
           const defaultFile = `${effectiveMdOpts.title.replace(/\s+/g, "_") || "book"}.pdf`;
           const savePath = await pickSavePathDialog(defaultFile, "pdf");
           if (!savePath) return;
+          if (control.signal.aborted) throw new PipelineCancelledError();
 
           setProgress({
             stage: "markdown",
@@ -815,8 +1016,10 @@ export function App() {
           const pdfRes = await exportMarkdownToPdf(
             markdownText,
             effectiveMdOpts,
-            savePath
+            savePath,
+            control
           );
+          if (control.signal.aborted) throw new PipelineCancelledError();
           setLastPdfResult(pdfRes);
           setCompletedStages(new Set(["markdown", "pdf"]));
           notify(
@@ -825,7 +1028,7 @@ export function App() {
           );
         } else if (preset === "full-flow") {
           if (centerView === "grid" && items.length > 0) {
-            await deliverCardsToAnki(items);
+            await deliverCardsToAnki(items, control);
             return;
           }
 
@@ -840,8 +1043,10 @@ export function App() {
           const pdfRes = await exportMarkdownToPdf(
             markdownText,
             effectiveMdOpts,
-            null
+            null,
+            control
           );
+          if (control.signal.aborted) throw new PipelineCancelledError();
           setLastPdfResult(pdfRes);
           setCompletedStages(new Set(["markdown", "pdf"]));
 
@@ -866,23 +1071,27 @@ export function App() {
             pdfRes.pdfPath,
             bodyRange,
             bodyPageCount,
-            effectiveMdOpts.title
+            effectiveMdOpts.title,
+            control
           );
+          if (control.signal.aborted) throw new PipelineCancelledError();
 
-          await deliverCardsToAnki(renderedItems);
+          await deliverCardsToAnki(renderedItems, control);
         } else {
-          await deliverCardsToAnki(items);
+          await deliverCardsToAnki(items, control);
         }
       } catch (err) {
-        notify("error", String(err));
+        handlePipelineError(err, control.signal);
       } finally {
-        setIsRunning(false);
-        setProgress(null);
+        endPipelineRun(control.runId);
       }
     },
     [
+      beginPipelineRun,
       centerView,
       deliverCardsToAnki,
+      endPipelineRun,
+      handlePipelineError,
       isRunning,
       items,
       markdownOpts,
@@ -941,26 +1150,41 @@ export function App() {
 
   // Manual re-rasterization when user changes page range or DPI on an existing PDF
   const handleRasterizeNow = useCallback(async () => {
-    if (!pdfMeta || isRunning) return;
+    if (!pdfMeta || isRunning || activeRunRef.current) return;
     const check = validatePageRange(pageRange, pdfMeta.pageCount);
     if (!check.valid) return;
-    setIsRunning(true);
+    const control = beginPipelineRun();
+    setStatusBanner(null);
     try {
       await runRasterizePdf(
         pdfMeta.path,
         pageRange,
         check.pages.length,
-        pdfMeta.fileName
+        pdfMeta.fileName,
+        control
       );
-      notify("success", `Re-rendered ${check.pages.length} page(s) at ${imageOpts.dpi} DPI`);
+      notify(
+        "success",
+        `Re-rendered ${check.pages.length} page(s) at ${imageOpts.dpi} DPI`
+      );
     } catch (err) {
-      notify("error", String(err));
+      handlePipelineError(err, control.signal);
     } finally {
-      setIsRunning(false);
+      endPipelineRun(control.runId);
     }
-  }, [imageOpts.dpi, isRunning, notify, pageRange, pdfMeta, runRasterizePdf]);
+  }, [
+    beginPipelineRun,
+    endPipelineRun,
+    handlePipelineError,
+    imageOpts.dpi,
+    isRunning,
+    notify,
+    pageRange,
+    pdfMeta,
+    runRasterizePdf,
+  ]);
 
-  // Global keyboard shortcuts: Space, Arrow keys, Ctrl+Enter, Alt+1..4, ?
+  // Global keyboard shortcuts: Space, Arrow keys, Ctrl+Enter, Esc (cancel), Alt+1..4, ?
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -974,6 +1198,19 @@ export function App() {
       if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
         e.preventDefault();
         handleRunPrimaryAction();
+        return;
+      }
+
+      // Esc cancels any running pipeline (unless a modal dialog is open)
+      if (
+        e.key === "Escape" &&
+        isRunning &&
+        !shortcutsOpen &&
+        !missingDialogOpen &&
+        !document.querySelector('[role="dialog"]')
+      ) {
+        e.preventDefault();
+        handleCancelPipeline();
         return;
       }
 
@@ -1022,7 +1259,15 @@ export function App() {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [focusedIndex, handleRunPrimaryAction, items]);
+  }, [
+    focusedIndex,
+    handleCancelPipeline,
+    handleRunPrimaryAction,
+    isRunning,
+    items,
+    missingDialogOpen,
+    shortcutsOpen,
+  ]);
 
   const selectedCardCount = useMemo(
     () => items.filter((i) => i.selected).length,
@@ -1111,6 +1356,8 @@ export function App() {
             setUiLocale((l) => (l === "ar" ? "en" : "ar"))
           }
           isRunning={isRunning}
+          isCancelling={isCancelling}
+          onCancelPipeline={handleCancelPipeline}
           progress={progress}
           completedStages={completedStages}
           onOpenShortcuts={() => setShortcutsOpen(true)}
@@ -1239,9 +1486,11 @@ export function App() {
           selectedCardCount={selectedCardCount}
           estimatedMdPages={estimatedMdPages}
           isRunning={isRunning}
+          isCancelling={isCancelling}
           canRun={canRun}
           statusBanner={statusBanner}
           onRunPrimaryAction={handleRunPrimaryAction}
+          onCancelPipeline={handleCancelPipeline}
         />
 
         {/* Keyboard Shortcuts Dialog */}

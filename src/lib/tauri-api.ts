@@ -25,6 +25,60 @@ import {
 
 const PREFS_STORAGE_KEY = "docpipe.preferences.v1";
 
+export class PipelineCancelledError extends Error {
+  constructor(message = "Pipeline cancelled") {
+    super(message);
+    this.name = "PipelineCancelledError";
+  }
+}
+
+export function isPipelineCancelledError(err: unknown): boolean {
+  if (err instanceof PipelineCancelledError) return true;
+  if (err instanceof DOMException && err.name === "AbortError") return true;
+  return String(err).includes("Pipeline cancelled");
+}
+
+export interface PipelineCallControl {
+  runId?: string | null;
+  signal?: AbortSignal;
+}
+
+function throwIfAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) {
+    throw new PipelineCancelledError();
+  }
+}
+
+function abortableDelay(ms: number, signal?: AbortSignal): Promise<void> {
+  if (signal?.aborted) {
+    return Promise.reject(new PipelineCancelledError());
+  }
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(new PipelineCancelledError());
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+export async function cancelPipeline(runId?: string | null): Promise<boolean> {
+  if (isTauriRuntime()) {
+    try {
+      return await invoke<boolean>("cancel_pipeline", {
+        runId: runId ?? null,
+      });
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
 /** Generate a crisp SVG data URL preview card when running in browser-only preview mode. */
 function makeMockPageDataUrl(
   pageNumber: number,
@@ -276,16 +330,20 @@ export async function measureMarkdownLayout(
 export async function exportMarkdownToPdf(
   markdown: string,
   options: MarkdownOptions,
-  outputPath?: string | null
+  outputPath?: string | null,
+  control?: PipelineCallControl
 ): Promise<MarkdownPdfResult> {
+  throwIfAborted(control?.signal);
   if (isTauriRuntime()) {
     return invoke<MarkdownPdfResult>("export_markdown_to_pdf", {
       markdown,
       options,
       outputPath: outputPath ?? null,
+      runId: control?.runId ?? null,
     });
   }
-  await new Promise((r) => setTimeout(r, 550));
+  await abortableDelay(550, control?.signal);
+  throwIfAborted(control?.signal);
   const est = estimateMarkdownLayout(markdown, options);
   const pageCount = Math.max(1, est.pageCount);
   const frontMatterPages = est.frontMatterPages;
@@ -300,9 +358,16 @@ export async function exportMarkdownToPdf(
   };
 }
 
-export async function inspectPdfFile(pdfPath: string): Promise<PdfMetadata> {
+export async function inspectPdfFile(
+  pdfPath: string,
+  control?: PipelineCallControl
+): Promise<PdfMetadata> {
+  throwIfAborted(control?.signal);
   if (isTauriRuntime()) {
-    return invoke<PdfMetadata>("inspect_pdf_file", { pdfPath });
+    return invoke<PdfMetadata>("inspect_pdf_file", {
+      pdfPath,
+      runId: control?.runId ?? null,
+    });
   }
   return {
     path: pdfPath,
@@ -324,13 +389,16 @@ export async function rasterizePdfPages(
     rtl?: boolean;
     onProgress?: (ev: StageProgressEvent) => void;
     onImageReady?: (ev: ImageReadyEvent) => void;
-  }
+  },
+  control?: PipelineCallControl
 ): Promise<PageImage[]> {
+  throwIfAborted(control?.signal);
   if (isTauriRuntime()) {
     return invoke<PageImage[]>("rasterize_pdf_pages", {
       pdfPath,
       pageRange,
       options,
+      runId: control?.runId ?? null,
     });
   }
 
@@ -338,6 +406,7 @@ export async function rasterizePdfPages(
   const total = mockCallbacks?.pageCount ?? 4;
   const results: PageImage[] = [];
   for (let i = 0; i < total; i++) {
+    throwIfAborted(control?.signal);
     const pageNum = i + 1;
     mockCallbacks?.onProgress?.({
       stage: "images",
@@ -347,7 +416,8 @@ export async function rasterizePdfPages(
       percent: (i / total) * 100,
       message: `Rendering page ${pageNum} of ${total} (${options.dpi} DPI)...`,
     });
-    await new Promise((r) => setTimeout(r, 220));
+    await abortableDelay(220, control?.signal);
+    throwIfAborted(control?.signal);
     const img: PageImage = {
       id: `mock-page-${pageNum}-${Date.now()}`,
       pageNumber: pageNum,
@@ -370,6 +440,7 @@ export async function rasterizePdfPages(
     results.push(img);
     mockCallbacks?.onImageReady?.({ image: img, index: i, total });
   }
+  throwIfAborted(control?.signal);
   mockCallbacks?.onProgress?.({
     stage: "images",
     status: "completed",
@@ -381,19 +452,32 @@ export async function rasterizePdfPages(
   return results;
 }
 
-export async function importImageFiles(paths: string[]): Promise<PageImage[]> {
+export async function importImageFiles(
+  paths: string[],
+  control?: PipelineCallControl
+): Promise<PageImage[]> {
+  throwIfAborted(control?.signal);
   if (isTauriRuntime()) {
-    return invoke<PageImage[]>("import_image_files", { paths });
+    return invoke<PageImage[]>("import_image_files", {
+      paths,
+      runId: control?.runId ?? null,
+    });
   }
   return [];
 }
 
 export async function transformImage(
   imagePath: string,
-  operation: ImageTransformOp
+  operation: ImageTransformOp,
+  control?: PipelineCallControl
 ): Promise<PageImage> {
+  throwIfAborted(control?.signal);
   if (isTauriRuntime()) {
-    return invoke<PageImage>("transform_image", { imagePath, operation });
+    return invoke<PageImage>("transform_image", {
+      imagePath,
+      operation,
+      runId: control?.runId ?? null,
+    });
   }
   throw new Error("browser-local-transform");
 }
@@ -401,16 +485,20 @@ export async function transformImage(
 export async function pushCardsToAnki(
   cards: CardSubmission[],
   options: AnkiOptions,
-  url?: string
+  url?: string,
+  control?: PipelineCallControl
 ): Promise<AnkiPushSummary> {
+  throwIfAborted(control?.signal);
   if (isTauriRuntime()) {
     return invoke<AnkiPushSummary>("push_cards_to_anki", {
       cards,
       options,
       url,
+      runId: control?.runId ?? null,
     });
   }
-  await new Promise((r) => setTimeout(r, 600));
+  await abortableDelay(600, control?.signal);
+  throwIfAborted(control?.signal);
   return {
     added: cards.length,
     skippedDuplicates: 0,
@@ -423,16 +511,20 @@ export async function pushCardsToAnki(
 export async function exportCardsToApkg(
   cards: CardSubmission[],
   options: AnkiOptions,
-  outputPath: string
+  outputPath: string,
+  control?: PipelineCallControl
 ): Promise<ApkgExportSummary> {
+  throwIfAborted(control?.signal);
   if (isTauriRuntime()) {
     return invoke<ApkgExportSummary>("export_cards_to_apkg", {
       cards,
       options,
       outputPath,
+      runId: control?.runId ?? null,
     });
   }
-  await new Promise((r) => setTimeout(r, 500));
+  await abortableDelay(500, control?.signal);
+  throwIfAborted(control?.signal);
   return {
     outputPath,
     cardCount: cards.length,
