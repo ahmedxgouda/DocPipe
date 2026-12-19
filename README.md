@@ -1,47 +1,86 @@
 # DocPipe
 
-A modern, composable desktop document pipeline built with **Tauri v2 (Rust)**, **React (TypeScript)**, **Tailwind CSS**, **shadcn/ui**, and **Lucide Icons**.
+Turn Markdown notes, PDFs, or images into publication-grade books and ready-to-study Anki decks — all inside a fast, self-contained desktop app.
 
 ```text
 [ Markdown ] ──▶ [ PDF ] ──▶ [ Images ] ──▶ [ Anki ]
 ```
 
-## Composable Workflows
+Built with **Tauri v2**, **Rust**, **React 19**, **TypeScript**, and **Tailwind CSS**, DocPipe embeds its entire document-processing engine (`docpipe-core`) directly into the native binary with **zero external runtime dependencies** — no Python, Chromium, WeasyPrint, Poppler, or system fonts required.
 
-1. **Full Flow:** `Markdown → PDF → Images → Anki`
-2. **PDF to Anki:** `PDF → Images → Anki`
-3. **Images to Anki:** `Images → Anki`
-4. **MD to PDF:** `Markdown → PDF` (with one-click **Continue to Images →**)
+---
 
-Smart file auto-detection automatically switches to the matching pipeline when you drop a `.md`, `.pdf`, or image file (`.png`, `.jpg`, `.webp`).
+## Workflows
 
-## Highlights
+Choose a preset or simply drop a `.md`, `.pdf`, or image file (`.png`, `.jpg`, `.webp`) anywhere in the window to switch pipelines automatically:
 
-- **Bilingual UI:** Full English (LTR) & Arabic (RTL) interface toggle (`عربي` / `EN`) plus Dark & Light mode.
-- **100% Pure-Rust Engine (`docpipe-core`) — Zero External CLI Dependencies:**
-  - **Markdown → PDF:** Embedded **`typst` + `typst-pdf`** with bundled open-source Arabic (`Amiri`, `Amiri Quran`, `Noto Kufi Arabic`) and Latin/Mono (`DejaVu Sans`, `DejaVu Sans Mono`) fonts — no `weasyprint`, Python, Chromium, or OS fonts required.
-  - **PDF Inspection & Rasterization:** Embedded **`hayro`** pure-Rust PDF rasterizer + **`image`** crate (`PNG`/`WebP`, resizing, 90° rotation, whitespace auto-crop) — no `poppler-utils` (`pdftoppm`/`pdfinfo`) required.
-  - **Obsidian & Book Publishing:** Primary **Arabic Book (RTL)** and **Arabic Book Dark (RTL)** themes alongside **Academic Clean**, **Minimal Dark**, and **Compact Study Sheet**; full-bleed covers, auto-generated Table of Contents (`فهرس المحتويات`) with real page numbers, `> [!quran]` callouts, 23+ Obsidian callouts, `==highlights==`, `[[wikilinks]]`, `%%comments%%`, and YAML frontmatter stripping.
-  - Automatic pasted-image discovery (`<md_dir>` → `./images` → custom folder prompt → Obsidian vault).
-  - Automatic exclusion of Cover & Index pages when continuing to Images / Anki.
-- **Anki Integration:** Live AnkiConnect v6 (`http://127.0.0.1:8765`) with SHA-1 media deduplication, plus genuine offline `.apkg` export (`rusqlite` bundled + `zip`).
+| Preset | Pipeline | Best For |
+| --- | --- | --- |
+| **Full Flow** | `Markdown → PDF → Images → Anki` | Compiling notes into a book and turning body pages straight into flashcards |
+| **MD to PDF** | `Markdown → PDF` | Exporting styled books with one-click **Continue to Images →** |
+| **PDF to Anki** | `PDF → Images → Anki` | Splitting existing PDFs into crisp page cards by custom page ranges |
+| **Images to Anki** | `Images → Anki` | Batch-importing, cropping, rotating, and pushing images to Anki |
 
-## Development
+---
+
+## Key Features
+
+### Pure-Rust Document Engine
+- **Embedded Typst PDF Compiler:** Renders Markdown to paginated PDFs via `typst` and `typst-pdf` with bundled open-source Arabic (`Amiri`, `Amiri Quran`, `Noto Kufi Arabic`) and Latin/Monospace (`DejaVu Sans`, `DejaVu Sans Mono`) fonts.
+- **Built-in PDF Rasterizer & Image Tools:** Inspects and renders PDF pages natively with `hayro` and `image`, supporting custom DPI, PNG/WebP output, max-width resizing, 90° rotation, and automatic whitespace margin cropping.
+
+### Obsidian & Book Publishing
+- **Five Built-in Themes:** **Arabic Book (RTL)** and **Arabic Book Dark (RTL)** alongside **Academic Clean**, **Minimal Dark**, and **Compact Study Sheet**.
+- **Book Structure & Syntax:** Full-bleed decorative covers, auto-generated Table of Contents (`فهرس المحتويات`) with exact page numbers, `> [!quran]` callouts, 23+ Obsidian callouts, `==highlights==`, `[[wikilinks]]`, `%%comments%%`, and YAML frontmatter stripping.
+- **Smart Asset & Page Handling:** Automatically locates pasted images (`<md_dir>` → `./images` → custom folder → Obsidian vault) and excludes Cover & Index pages when moving from PDF to Anki.
+
+### Anki Integration & Workflow Control
+- **Live Sync or Offline Export:** Push directly to Anki via AnkiConnect v6 (`http://127.0.0.1:8765`) with SHA-1 media deduplication, or export standalone `.apkg` deck packages offline (`rusqlite` + `zip`).
+- **Instant Cancellation:** Stop any running stage — PDF compilation, page rasterization, image imports/batch transforms, AnkiConnect uploads, or `.apkg` packaging — at any time using the **Cancel** button or `Esc`, with automatic cleanup of partial files.
+- **Bilingual & Theme-Aware UI:** Switch live between **English (LTR)** and **Arabic (عربي / RTL)** as well as **Dark** and **Light** modes.
+
+---
+
+## Local Development
+
+### Prerequisites
+- **Node.js 22+** and **pnpm 10+**
+- **Rust (stable)** via `rustup`
+- **Linux build headers (Ubuntu / Debian / Mint only):**
+  ```bash
+  sudo apt-get install -y \
+    libwebkit2gtk-4.1-dev \
+    libgtk-3-dev \
+    libayatana-appindicator3-dev \
+    librsvg2-dev \
+    patchelf
+  ```
+
+### Commands
 
 ```bash
 # Install frontend dependencies
 pnpm install
 
-# Run web preview
+# Start the browser preview dev server (http://localhost:1420)
 pnpm dev
 
-# Run native Tauri v2 desktop app
+# Launch the native Tauri v2 desktop app
 pnpm tauri dev
 
-# Run Rust pipeline engine tests
-cd src-tauri && cargo test -p docpipe-core
+# Build production installers locally
+pnpm tauri build
+
+# Run the pure-Rust core test suite
+cargo test --manifest-path src-tauri/crates/docpipe-core/Cargo.toml
 ```
 
-### System Dependencies (Linux / Ubuntu / Mint — Build Time Only)
-- **Zero runtime CLI dependencies** — PDF compilation (`typst`), PDF rasterization (`hayro`), fonts, and SQLite (`.apkg`) are all embedded directly in the Rust binary!
-- **Tauri v2 Build Headers (Linux):** `libwebkit2gtk-4.1-dev`, `libgtk-3-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`
+---
+
+## Releases
+
+Publishing a Release on GitHub triggers [`.github/workflows/release.yml`](.github/workflows/release.yml), which builds and attaches native Tauri v2 installers directly to the release:
+
+- **macOS:** Apple Silicon (`aarch64-apple-darwin`) and Intel (`x86_64-apple-darwin`) — `.dmg` / `.app`
+- **Windows:** x64 (`x86_64-pc-windows-msvc`) — `.msi` / NSIS `.exe`
+- **Linux:** x64 (`ubuntu-22.04`) — `.deb`, `.rpm`, `.AppImage`
