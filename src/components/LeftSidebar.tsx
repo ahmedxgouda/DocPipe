@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   BookOpen,
   FileCode2,
@@ -124,6 +124,30 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   const [newTag, setNewTag] = useState("");
   const [newDeckName, setNewDeckName] = useState("");
   const [showNewDeckInput, setShowNewDeckInput] = useState(false);
+  const [titleDraft, setTitleDraft] = useState(markdownOpts.title);
+  const [descriptionDraft, setDescriptionDraft] = useState(
+    markdownOpts.description
+  );
+
+  useEffect(() => {
+    setTitleDraft(markdownOpts.title);
+  }, [markdownOpts.title]);
+
+  useEffect(() => {
+    setDescriptionDraft(markdownOpts.description);
+  }, [markdownOpts.description]);
+
+  const commitTitle = () => {
+    if (titleDraft !== markdownOpts.title) {
+      onMarkdownOptsChange({ ...markdownOpts, title: titleDraft });
+    }
+  };
+
+  const commitDescription = () => {
+    if (descriptionDraft !== markdownOpts.description) {
+      onMarkdownOptsChange({ ...markdownOpts, description: descriptionDraft });
+    }
+  };
 
   const rangeCheck = validatePageRange(pageRange, pdfMeta?.pageCount ?? 0);
   const availableFields = ankiMeta.modelFields[ankiOpts.modelName] ?? [
@@ -257,10 +281,14 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                 </label>
                 <Input
                   dir={markdownOpts.rtl ? "rtl" : "ltr"}
-                  value={markdownOpts.title}
-                  onChange={(e) =>
-                    onMarkdownOptsChange({ ...markdownOpts, title: e.target.value })
-                  }
+                  value={titleDraft}
+                  onChange={(e) => setTitleDraft(e.target.value)}
+                  onBlur={commitTitle}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.ctrlKey && !e.metaKey) {
+                      e.currentTarget.blur();
+                    }
+                  }}
                   placeholder="مذكرة دراسية"
                 />
               </div>
@@ -270,13 +298,14 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                 </label>
                 <Input
                   dir={markdownOpts.rtl ? "rtl" : "ltr"}
-                  value={markdownOpts.description}
-                  onChange={(e) =>
-                    onMarkdownOptsChange({
-                      ...markdownOpts,
-                      description: e.target.value,
-                    })
-                  }
+                  value={descriptionDraft}
+                  onChange={(e) => setDescriptionDraft(e.target.value)}
+                  onBlur={commitDescription}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.ctrlKey && !e.metaKey) {
+                      e.currentTarget.blur();
+                    }
+                  }}
                   placeholder="ملخص منظم للمراجعة والحفظ"
                 />
               </div>

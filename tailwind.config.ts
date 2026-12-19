@@ -7,8 +7,8 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["Inter", "system-ui", "-apple-system", "sans-serif"],
-        mono: ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "monospace"],
+        sans: ["Inter", "Noto Sans Arabic", "Noto Kufi Arabic", "system-ui", "-apple-system", "sans-serif"],
+        mono: ["JetBrains Mono", "Noto Sans Arabic", "ui-monospace", "SFMono-Regular", "monospace"],
       },
       colors: {
         border: "hsl(var(--border))",

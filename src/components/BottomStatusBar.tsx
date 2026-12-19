@@ -42,6 +42,7 @@ export const BottomStatusBar: React.FC<BottomStatusBarProps> = ({
   const getCtaLabel = () => {
     if (isRunning) return t.runningPipeline;
     if (preset === "md-to-pdf") {
+      if (estimatedMdPages <= 0) return t.exportPdf;
       return `${t.exportPdf} (${estimatedMdPages} ${estimatedMdPages === 1 ? t.pageUnit : t.pagesUnit})`;
     }
     if (preset === "full-flow") {

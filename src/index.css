@@ -65,12 +65,22 @@
   #root {
     height: 100%;
     overflow: hidden;
-    font-family: "Inter", "Noto Kufi Arabic", system-ui, -apple-system, sans-serif;
+    font-family: "Inter", "Noto Sans Arabic", "Noto Kufi Arabic", system-ui, -apple-system, sans-serif;
   }
 
   html[dir="rtl"],
-  html[dir="rtl"] body {
-    font-family: "Noto Kufi Arabic", "Inter", system-ui, sans-serif;
+  html[dir="rtl"] body,
+  html[dir="rtl"] #root {
+    font-family: "Noto Sans Arabic", "Inter", system-ui, sans-serif;
+  }
+
+  html[dir="rtl"] .font-mono {
+    font-family: "Noto Sans Arabic", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  }
+
+  html[dir="rtl"] .tracking-wider,
+  html[dir="rtl"] .tracking-tight {
+    letter-spacing: 0;
   }
 }
 

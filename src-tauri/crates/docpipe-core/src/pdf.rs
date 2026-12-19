@@ -41,12 +41,26 @@ pub fn inspect_pdf(pdf_path: &Path) -> Result<PdfMetadata> {
         .map(|b| String::from_utf8_lossy(b).trim().to_string())
         .filter(|s| !s.is_empty());
 
+    let front_matter_pages = pdf
+        .metadata()
+        .keywords
+        .as_deref()
+        .and_then(|b| {
+            let text = String::from_utf8_lossy(b);
+            text.split(|c: char| c == ',' || c == ';' || c.is_whitespace())
+                .find_map(|tok| tok.trim().strip_prefix("docpipe-front-matter:"))
+                .and_then(|n| n.parse::<u32>().ok())
+        })
+        .map(|n| n.min(page_count.saturating_sub(1)))
+        .unwrap_or(0);
+
     Ok(PdfMetadata {
         path: pdf_path.to_string_lossy().to_string(),
         file_name,
         page_count,
         file_size_bytes,
         title,
+        front_matter_pages,
     })
 }
 

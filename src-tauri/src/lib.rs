@@ -12,6 +12,7 @@ pub fn run() {
             commands::read_text_file,
             commands::render_markdown_preview,
             commands::check_missing_markdown_images,
+            commands::measure_markdown_layout,
             commands::export_markdown_to_pdf,
             commands::inspect_pdf_file,
             commands::rasterize_pdf_pages,

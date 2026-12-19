@@ -9,6 +9,7 @@ import { ShortcutsDialog } from "@/components/ShortcutsDialog";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { UiLocale } from "@/lib/i18n";
 import {
+  estimateMarkdownLayout,
   SAMPLE_ARABIC_MARKDOWN,
   SAMPLE_ENGLISH_MARKDOWN,
 } from "@/lib/markdown-preview";
@@ -22,6 +23,7 @@ import {
   importImageFiles,
   inspectPdfFile,
   loadUserPreferences,
+  measureMarkdownLayout,
   pickDirectoryDialog,
   pickFilesDialog,
   pickSavePathDialog,
@@ -49,6 +51,7 @@ import {
   type CardSubmission,
   type ImageOptions,
   type ImageTransformOp,
+  type MarkdownLayoutMetrics,
   type MarkdownOptions,
   type MarkdownPdfResult,
   type PageImage,
@@ -140,6 +143,9 @@ export function App() {
   const [lastPdfResult, setLastPdfResult] = useState<MarkdownPdfResult | null>(
     null
   );
+  const [layoutMetrics, setLayoutMetrics] =
+    useState<MarkdownLayoutMetrics | null>(null);
+  const layoutReqIdRef = useRef(0);
   const [pdfMeta, setPdfMeta] = useState<PdfMetadata | null>(null);
   const [pageRange, setPageRange] = useState<string>("");
   const [items, setItems] = useState<CanvasItem[]>([]);
@@ -358,13 +364,24 @@ export function App() {
         setIsRunning(true);
         try {
           const meta = await inspectPdfFile(pdfPath);
+          const fmPages =
+            meta.frontMatterPages &&
+            meta.frontMatterPages > 0 &&
+            meta.frontMatterPages < meta.pageCount
+              ? meta.frontMatterPages
+              : 0;
+          const bodyRange =
+            fmPages > 0 ? `${fmPages + 1}-${meta.pageCount}` : "";
+          const bodyCount = Math.max(1, meta.pageCount - fmPages);
           setPdfMeta(meta);
-          setPageRange("");
+          setPageRange(bodyRange);
           setLastPdfResult(null);
-          await runRasterizePdf(pdfPath, "", meta.pageCount, meta.fileName);
+          await runRasterizePdf(pdfPath, bodyRange, bodyCount, meta.fileName);
           notify(
             "success",
-            `Loaded ${meta.fileName} (${meta.pageCount} pages)`
+            fmPages > 0
+              ? `Loaded ${meta.fileName} (${bodyCount} body pages · ${fmPages} Cover/Index pages excluded from Anki)`
+              : `Loaded ${meta.fileName} (${meta.pageCount} pages)`
           );
         } catch (err) {
           notify("error", String(err));
@@ -790,8 +807,8 @@ export function App() {
             stage: "markdown",
             status: "running",
             current: 0,
-            total: 2,
-            percent: 25,
+            total: 6,
+            percent: 5,
             message: "Compiling Markdown, Obsidian syntax & Index...",
           });
 
@@ -816,8 +833,8 @@ export function App() {
             stage: "markdown",
             status: "running",
             current: 0,
-            total: 3,
-            percent: 15,
+            total: 6,
+            percent: 5,
             message: "Building Book PDF & detecting Index pages to skip...",
           });
           const pdfRes = await exportMarkdownToPdf(
@@ -1012,12 +1029,38 @@ export function App() {
     [items]
   );
 
+  // Measure exact PDF page count and TOC entry page numbers via Typst layout engine (debounced)
+  useEffect(() => {
+    if (!activeStages.has("markdown") || !markdownText.trim()) {
+      setLayoutMetrics(null);
+      return;
+    }
+
+    const reqId = ++layoutReqIdRef.current;
+    const timer = setTimeout(() => {
+      measureMarkdownLayout(markdownText, markdownOpts)
+        .then((metrics) => {
+          if (layoutReqIdRef.current === reqId) {
+            setLayoutMetrics(metrics);
+          }
+        })
+        .catch(() => {
+          // Keep fallback estimate on transient error
+        });
+    }, 180);
+
+    return () => clearTimeout(timer);
+  }, [activeStages, markdownOpts, markdownText]);
+
+  const fallbackLayoutMetrics = useMemo(
+    () => estimateMarkdownLayout(markdownText, markdownOpts),
+    [markdownOpts, markdownText]
+  );
+
   const estimatedMdPages = useMemo(() => {
-    const bodyPages = Math.max(1, Math.ceil(markdownText.length / 950));
-    const fm =
-      (markdownOpts.includeCover ? 1 : 0) + (markdownOpts.includeToc ? 1 : 0);
-    return bodyPages + fm;
-  }, [markdownOpts.includeCover, markdownOpts.includeToc, markdownText.length]);
+    if (!markdownText.trim()) return 0;
+    return layoutMetrics?.pageCount ?? fallbackLayoutMetrics.pageCount;
+  }, [fallbackLayoutMetrics.pageCount, layoutMetrics?.pageCount, markdownText]);
 
   const canRun = useMemo(() => {
     if (preset === "md-to-pdf") return markdownText.trim().length > 0;
@@ -1119,6 +1162,7 @@ export function App() {
             markdownText={markdownText}
             onMarkdownTextChange={setMarkdownText}
             markdownOpts={markdownOpts}
+            tocPages={layoutMetrics?.tocPages}
             lastPdfResult={lastPdfResult}
             onContinueToImages={handleContinueToImages}
             pdfMeta={pdfMeta}
@@ -1163,7 +1207,9 @@ export function App() {
             uiLocale={uiLocale}
             items={items}
             ankiOpts={ankiOpts}
-            excludedFrontMatterPages={lastPdfResult?.frontMatterPages ?? 0}
+            excludedFrontMatterPages={
+              lastPdfResult?.frontMatterPages ?? pdfMeta?.frontMatterPages ?? 0
+            }
             focusedIndex={focusedIndex}
             onFocusItem={(id) => {
               const idx = items.findIndex((i) => i.id === id);

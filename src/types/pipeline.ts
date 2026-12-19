@@ -98,6 +98,7 @@ export interface PdfMetadata {
   pageCount: number;
   fileSizeBytes: number;
   title: string | null;
+  frontMatterPages?: number;
 }
 
 export interface MarkdownPdfResult {
@@ -108,6 +109,12 @@ export interface MarkdownPdfResult {
   tocEntryCount: number;
   engineUsed: string;
   htmlPreview: string;
+}
+
+export interface MarkdownLayoutMetrics {
+  pageCount: number;
+  frontMatterPages: number;
+  tocPages: number[];
 }
 
 export interface AnkiStatus {

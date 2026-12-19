@@ -59,6 +59,7 @@ interface CenterCanvasProps {
   markdownText: string;
   onMarkdownTextChange: (text: string) => void;
   markdownOpts: MarkdownOptions;
+  tocPages?: number[];
   lastPdfResult: MarkdownPdfResult | null;
   onContinueToImages: () => void;
   pdfMeta: PdfMetadata | null;
@@ -88,6 +89,7 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
   markdownText,
   onMarkdownTextChange,
   markdownOpts,
+  tocPages,
   lastPdfResult,
   onContinueToImages,
   pdfMeta,
@@ -119,12 +121,13 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
   );
 
   const previewHtml = useMemo(
-    () => buildPreviewHtml(markdownText, markdownOpts),
-    [markdownText, markdownOpts]
+    () => buildPreviewHtml(markdownText, markdownOpts, tocPages),
+    [markdownText, markdownOpts, tocPages]
   );
 
   // Explicit layout key guarantees WebKitGTK / Tauri WebView repaints immediately on ANY layout change
-  const previewLayoutKey = `${markdownOpts.theme}-${markdownOpts.pageSize}-${markdownOpts.margins}-${markdownOpts.fontScale}-${markdownOpts.rtl}-${markdownOpts.includeCover}-${markdownOpts.includeToc}-${markdownOpts.dropFirstH1}-${markdownOpts.title}-${markdownOpts.description}`;
+  const tocPagesKey = markdownOpts.includeToc ? (tocPages?.join(",") ?? "") : "";
+  const previewLayoutKey = `${markdownOpts.theme}-${markdownOpts.pageSize}-${markdownOpts.margins}-${markdownOpts.fontScale}-${markdownOpts.rtl}-${markdownOpts.includeCover}-${markdownOpts.includeToc}-${markdownOpts.dropFirstH1}-${markdownOpts.title}-${markdownOpts.description}-${tocPagesKey}`;
 
   const effectivePct = Math.round(
     getPageSizeFactor(markdownOpts.pageSize) *
@@ -437,9 +440,14 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
                 <Badge variant="default" className="font-mono">
                   {selectedCount} / {items.length} {t.selectedCount}
                 </Badge>
-                {lastPdfResult && lastPdfResult.frontMatterPages > 0 && (
+                {(lastPdfResult?.frontMatterPages ??
+                  pdfMeta?.frontMatterPages ??
+                  0) > 0 && (
                   <Badge variant="warning" className="font-mono text-[10px]">
-                    -{lastPdfResult.frontMatterPages} Cover/Index
+                    -
+                    {lastPdfResult?.frontMatterPages ??
+                      pdfMeta?.frontMatterPages}{" "}
+                    Cover/Index
                   </Badge>
                 )}
               </div>

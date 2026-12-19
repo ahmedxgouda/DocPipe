@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { open, save } from "@tauri-apps/plugin-dialog";
-import { buildPreviewHtml } from "@/lib/markdown-preview";
+import { buildPreviewHtml, estimateMarkdownLayout } from "@/lib/markdown-preview";
 import { isTauriRuntime } from "@/lib/utils";
 import {
   DEFAULT_PREFERENCES,
@@ -14,6 +14,7 @@ import {
   type ImageOptions,
   type ImageReadyEvent,
   type ImageTransformOp,
+  type MarkdownLayoutMetrics,
   type MarkdownOptions,
   type MarkdownPdfResult,
   type PageImage,
@@ -259,6 +260,19 @@ export async function readTextFile(path: string): Promise<string> {
   return "";
 }
 
+export async function measureMarkdownLayout(
+  markdown: string,
+  options: MarkdownOptions
+): Promise<MarkdownLayoutMetrics> {
+  if (isTauriRuntime()) {
+    return invoke<MarkdownLayoutMetrics>("measure_markdown_layout", {
+      markdown,
+      options,
+    });
+  }
+  return estimateMarkdownLayout(markdown, options);
+}
+
 export async function exportMarkdownToPdf(
   markdown: string,
   options: MarkdownOptions,
@@ -272,19 +286,17 @@ export async function exportMarkdownToPdf(
     });
   }
   await new Promise((r) => setTimeout(r, 550));
-  const bodyPages = Math.max(1, Math.ceil(markdown.length / 950));
-  const frontMatterPages =
-    (options.includeCover ? 1 : 0) + (options.includeToc ? 1 : 0);
-  const pageCount = bodyPages + frontMatterPages;
-  const headingMatches = markdown.match(/^#{2,6}\s+.+$/gm) || [];
+  const est = estimateMarkdownLayout(markdown, options);
+  const pageCount = Math.max(1, est.pageCount);
+  const frontMatterPages = est.frontMatterPages;
   return {
     pdfPath: outputPath || `/tmp/${options.title || "document"}.pdf`,
     pageCount,
     frontMatterPages,
     bodyStartPage: Math.min(pageCount, frontMatterPages + 1),
-    tocEntryCount: headingMatches.length,
+    tocEntryCount: est.tocPages.length,
     engineUsed: "preview-engine",
-    htmlPreview: buildPreviewHtml(markdown, options),
+    htmlPreview: buildPreviewHtml(markdown, options, est.tocPages),
   };
 }
 

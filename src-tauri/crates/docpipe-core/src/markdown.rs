@@ -1,5 +1,8 @@
-use crate::types::{MarkdownOptions, MarkdownPdfResult, PageSize, PdfTheme, Result};
-use crate::typst_engine::render_markdown_to_pdf_typst;
+use crate::types::{
+    MarkdownOptions, MarkdownPdfResult, PageSize, PdfTheme, PipelineStage, Result,
+    StageProgressEvent,
+};
+use crate::typst_engine::render_markdown_to_pdf_typst_with_progress;
 use pulldown_cmark::{html, Options, Parser};
 use regex::{Captures, Regex};
 use std::collections::HashMap;
@@ -1120,9 +1123,10 @@ h1, h2, h3, h4, h5, h6 {{ font-family: "Noto Kufi Arabic", "Amiri", serif; color
 .content h4 {{ font-size: {h4_pt}; color: #1d4a3a; margin: 5mm 0 1.5mm; break-after: avoid; }}
 p {{ margin: 2mm 0; }}
 mark {{ background: #f4e29a; color: #1c1c1c; padding: 0 0.8mm; border-radius: 2px; }}
-ul, ol {{ margin: 2.5mm 0; padding-right: 8mm; padding-left: 0; }}
-li {{ margin: 1.8mm 0; font-size: {li_pt}; line-height: 1.9; }}
-li > ul, li > ol {{ margin: 1.5mm 0; padding-right: 6mm; border-right: 1px dotted #e0cba0; }}
+.content ul, .content ol {{ margin: 3mm 0; padding-right: 5mm; padding-left: 0; }}
+.content li {{ margin: 2.5mm 0; font-size: {li_pt}; line-height: 1.95; }}
+.content li > ul {{ margin: 1.8mm 0; padding-right: 3.5mm; padding-left: 0; border-right: 0.8pt solid #e2d5b5; }}
+.content li > ol {{ margin: 1.8mm 0; padding-right: 5mm; padding-left: 0; border-right: 0.8pt solid #e2d5b5; }}
 ul > li::marker {{ content: "•  "; color: #123a2c; }}
 ul ul > li::marker {{ content: "◦  "; color: #c9a227; }}
 ul ul ul > li::marker {{ content: "▪  "; color: #8a6d2f; }}
@@ -1185,9 +1189,10 @@ h1, h2, h3, h4, h5, h6 {{ font-family: "Noto Kufi Arabic", "Amiri", serif; color
 p {{ margin: 2mm 0; color: #e2dfd7; }}
 strong {{ color: #fef3c7; }}
 mark {{ background: #5a4612; color: #fef3c7; padding: 0 0.8mm; border-radius: 2px; }}
-ul, ol {{ margin: 2.5mm 0; padding-right: 8mm; padding-left: 0; }}
-li {{ margin: 1.8mm 0; font-size: {li_pt}; line-height: 1.9; }}
-li > ul, li > ol {{ margin: 1.5mm 0; padding-right: 6mm; border-right: 1px dotted #3a424d; }}
+.content ul, .content ol {{ margin: 3mm 0; padding-right: 5mm; padding-left: 0; }}
+.content li {{ margin: 2.5mm 0; font-size: {li_pt}; line-height: 1.95; }}
+.content li > ul {{ margin: 1.8mm 0; padding-right: 3.5mm; padding-left: 0; border-right: 0.8pt solid #323c3a; }}
+.content li > ol {{ margin: 1.8mm 0; padding-right: 5mm; padding-left: 0; border-right: 0.8pt solid #323c3a; }}
 ul > li::marker {{ content: "•  "; color: #6ee7b7; }}
 ul ul > li::marker {{ content: "◦  "; color: #d4af37; }}
 blockquote {{ border-right: 3px solid #d4af37; background: #161b22; color: #d6d3cb; }}
@@ -1240,8 +1245,10 @@ h1 {{ font-size: {h1_pt}; font-weight: 700; color: #f8fafc; margin: 0 0 5mm; bor
 h2 {{ font-size: {h2_pt}; font-weight: 650; color: #c7d2fe; margin: 7mm 0 3mm; border-bottom: 1px solid #262b36; padding-bottom: 1.5mm; break-after: avoid; }}
 h3 {{ font-size: {h3_pt}; font-weight: 600; color: #e2e8f0; margin: 5mm 0 2mm; break-after: avoid; }}
 p {{ margin: 2.4mm 0; color: #cbd5e1; }}
-ul, ol {{ margin: 2.8mm 0; padding-inline-start: 6.5mm; }}
-li {{ margin: 1.4mm 0; line-height: 1.65; }}
+.content ul, .content ol {{ margin: 3mm 0; padding-inline-start: 5mm; }}
+.content li {{ margin: 2.2mm 0; line-height: 1.7; }}
+.content li > ul {{ margin: 1.8mm 0; padding-inline-start: 3.5mm; border-inline-start: 0.8pt solid #2e3545; }}
+.content li > ol {{ margin: 1.8mm 0; padding-inline-start: 5mm; border-inline-start: 0.8pt solid #2e3545; }}
 mark {{ background: #4c3b11; color: #fef3c7; padding: 0 3px; border-radius: 3px; }}
 code {{ font-family: "JetBrains Mono", monospace; font-size: {code_pt}; background: #1c2029; color: #818cf8; padding: 0.4mm 1.2mm; border-radius: 4px; }}
 pre {{ background: #161920; border: 1px solid #262b36; border-radius: 6px; font-size: {code_pt}; color: #e2e8f0; }}
@@ -1286,8 +1293,10 @@ h1 {{ font-size: {h1_pt}; font-weight: 700; color: #111827; margin: 0 0 3.5mm; b
 h2 {{ font-size: {h2_pt}; font-weight: 700; color: #312e81; margin: 4.5mm 0 2mm; background: #eef2ff; padding: 1.2mm 2.5mm; border-radius: 4px; break-after: avoid; }}
 h3 {{ font-size: {h3_pt}; font-weight: 650; color: #1f2937; margin: 3.5mm 0 1.2mm; break-after: avoid; }}
 p {{ margin: 1.8mm 0; }}
-ul, ol {{ margin: 2mm 0; padding-inline-start: 5.5mm; }}
-li {{ margin: 1mm 0; }}
+.content ul, .content ol {{ margin: 2.4mm 0; padding-inline-start: 4.5mm; }}
+.content li {{ margin: 1.6mm 0; }}
+.content li > ul {{ margin: 1.4mm 0; padding-inline-start: 3.2mm; border-inline-start: 0.8pt solid #cbd5e1; }}
+.content li > ol {{ margin: 1.4mm 0; padding-inline-start: 4.5mm; border-inline-start: 0.8pt solid #cbd5e1; }}
 mark {{ background: #fef08a; padding: 0 2px; border-radius: 2px; }}
 code {{ font-family: "JetBrains Mono", monospace; font-size: {code_pt}; background: #f3f4f6; padding: 0.3mm 1mm; border-radius: 3px; color: #312e81; }}
 pre {{ background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 4px; padding: 2.5mm 3mm; font-size: {code_pt}; color: #111827; margin: 3.5mm 0; }}
@@ -1325,8 +1334,10 @@ h1 {{ font-size: {h1_pt}; font-weight: 700; color: #0f172a; margin: 0 0 5mm; bor
 h2 {{ font-size: {h2_pt}; font-weight: 650; color: #1e293b; margin: 7mm 0 3mm; border-bottom: 1px solid #e2e8f0; padding-bottom: 1.5mm; break-after: avoid; }}
 h3 {{ font-size: {h3_pt}; font-weight: 600; color: #334155; margin: 5mm 0 2mm; break-after: avoid; }}
 p {{ margin: 2.4mm 0; }}
-ul, ol {{ margin: 2.8mm 0; padding-inline-start: 6.5mm; }}
-li {{ margin: 1.4mm 0; line-height: 1.65; }}
+.content ul, .content ol {{ margin: 3mm 0; padding-inline-start: 5mm; }}
+.content li {{ margin: 2.2mm 0; line-height: 1.7; }}
+.content li > ul {{ margin: 1.8mm 0; padding-inline-start: 3.5mm; border-inline-start: 0.8pt solid #cbd5e1; }}
+.content li > ol {{ margin: 1.8mm 0; padding-inline-start: 5mm; border-inline-start: 0.8pt solid #cbd5e1; }}
 mark {{ background: #fef08a; color: #18181b; padding: 0 3px; border-radius: 3px; }}
 code {{ font-family: "JetBrains Mono", monospace; font-size: {code_pt}; background: #f1f5f9; color: #4338ca; padding: 0.4mm 1.2mm; border-radius: 4px; }}
 pre {{ background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; font-size: {code_pt}; color: #0f172a; }}
@@ -1509,8 +1520,35 @@ pub fn render_markdown_to_pdf(
     opts: &MarkdownOptions,
     output_pdf_path: &Path,
 ) -> Result<MarkdownPdfResult> {
+    render_markdown_to_pdf_with_progress(markdown, opts, output_pdf_path, |_| {})
+}
+
+/// Render Markdown content to a Book PDF while emitting stage progress updates across compilation phases.
+pub fn render_markdown_to_pdf_with_progress<F>(
+    markdown: &str,
+    opts: &MarkdownOptions,
+    output_pdf_path: &Path,
+    mut on_progress: F,
+) -> Result<MarkdownPdfResult>
+where
+    F: FnMut(StageProgressEvent),
+{
+    on_progress(StageProgressEvent {
+        stage: PipelineStage::Markdown,
+        status: "running".to_string(),
+        current: 0,
+        total: 6,
+        percent: 10.0,
+        message: "Compiling Markdown & theme stylesheet...".to_string(),
+    });
     let html_preview = markdown_to_html_document(markdown, opts);
-    render_markdown_to_pdf_typst(markdown, opts, output_pdf_path, html_preview)
+    render_markdown_to_pdf_typst_with_progress(
+        markdown,
+        opts,
+        output_pdf_path,
+        html_preview,
+        on_progress,
+    )
 }
 
 #[cfg(test)]
@@ -1640,5 +1678,38 @@ mod tests {
         .unwrap();
         assert_eq!(en_res.front_matter_pages, 2, "English A4 Cover + TOC must stay exactly 2 pages without overflowing!");
         assert_eq!(en_res.body_start_page, 3);
+    }
+
+    #[test]
+    fn emits_monotonic_pdf_render_progress_milestones() {
+        let dir = tempfile::tempdir().unwrap();
+        let pdf_path = dir.path().join("progress_test.pdf");
+        let md = "# Progress Test\n\n## Section 1\n\n- Top level item\n  - Sub item\n";
+        let mut percents = Vec::new();
+        let res = render_markdown_to_pdf_with_progress(
+            md,
+            &MarkdownOptions {
+                title: "Progress Test".to_string(),
+                theme: PdfTheme::AcademicClean,
+                include_cover: true,
+                include_toc: true,
+                rtl: false,
+                ..Default::default()
+            },
+            &pdf_path,
+            |ev| percents.push(ev.percent),
+        )
+        .unwrap();
+        assert!(res.page_count >= 1);
+        assert!(
+            percents.len() >= 5,
+            "expected multiple progress milestones, got {percents:?}"
+        );
+        for w in percents.windows(2) {
+            assert!(
+                w[1] > w[0],
+                "expected strictly increasing progress milestones, got {percents:?}"
+            );
+        }
     }
 }

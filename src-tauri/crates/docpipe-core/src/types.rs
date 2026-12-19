@@ -303,6 +303,8 @@ pub struct PdfMetadata {
     pub page_count: u32,
     pub file_size_bytes: u64,
     pub title: Option<String>,
+    #[serde(default)]
+    pub front_matter_pages: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -315,6 +317,14 @@ pub struct MarkdownPdfResult {
     pub toc_entry_count: usize,
     pub engine_used: String,
     pub html_preview: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MarkdownLayoutMetrics {
+    pub page_count: u32,
+    pub front_matter_pages: u32,
+    pub toc_pages: Vec<u32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

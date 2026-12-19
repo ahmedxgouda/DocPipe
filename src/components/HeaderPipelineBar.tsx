@@ -11,9 +11,9 @@ import {
   Layers,
   Loader2,
   Moon,
-  Sparkles,
   Sun,
 } from "lucide-react";
+import docpipeIcon from "../../docpipe-icon.svg";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -95,9 +95,12 @@ export const HeaderPipelineBar: React.FC<HeaderPipelineBarProps> = ({
       <div className="flex h-14 items-center justify-between gap-4 px-4">
         {/* Brand */}
         <div className="flex items-center gap-2.5 shrink-0">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/15 border border-primary/35 text-primary shadow-sm shadow-primary/15">
-            <Sparkles className="h-4 w-4" />
-          </div>
+          <img
+            src={docpipeIcon}
+            alt="DocPipe"
+            draggable={false}
+            className="h-9 w-9 shrink-0 rounded-lg object-contain select-none"
+          />
           <div className="leading-tight">
             <div className="flex items-center gap-1.5">
               <span className="text-sm font-semibold tracking-tight text-foreground">

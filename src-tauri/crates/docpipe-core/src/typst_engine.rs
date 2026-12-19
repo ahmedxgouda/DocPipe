@@ -3,7 +3,8 @@ use crate::markdown::{
     VaultImageResolver,
 };
 use crate::types::{
-    MarkdownOptions, MarkdownPdfResult, PageMargins, PageSize, PdfTheme, PipelineError, Result,
+    MarkdownLayoutMetrics, MarkdownOptions, MarkdownPdfResult, PageMargins, PageSize, PdfTheme,
+    PipelineError, PipelineStage, Result, StageProgressEvent,
 };
 use pulldown_cmark::{Alignment, CodeBlockKind, Event, HeadingLevel, Options, Parser, Tag, TagEnd};
 use regex::Regex;
@@ -11,10 +12,11 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::LazyLock;
 use typst::diag::{FileError, FileResult};
-use typst::foundations::{Bytes, Datetime, Duration};
+use typst::foundations::{Bytes, Datetime, Duration, Label, NativeElement, Selector, StyleChain};
+use typst::model::HeadingElem;
 use typst::syntax::{FileId, RootedPath, Source, VirtualPath, VirtualRoot};
 use typst::text::{Font, FontBook};
-use typst::utils::LazyHash;
+use typst::utils::{LazyHash, PicoStr};
 use typst::{Library, LibraryExt, World};
 use typst_layout::PagedDocument;
 use typst_pdf::PdfOptions;
@@ -349,6 +351,7 @@ struct ThemePalette {
     bullet_2: &'static str,
     bullet_3: &'static str,
     bullet_4: &'static str,
+    list_guide: &'static str,
     strong_col: &'static str,
     body_font: &'static str,
     heading_font: &'static str,
@@ -386,6 +389,7 @@ fn theme_palette(theme: PdfTheme) -> ThemePalette {
             bullet_2: "#c9a227",
             bullet_3: "#8a6d2f",
             bullet_4: "#a07d35",
+            list_guide: "#e2d5b5",
             strong_col: "#123a2c",
             body_font: "\"Amiri\", \"DejaVu Sans\"",
             heading_font: "\"Noto Kufi Arabic\", \"Amiri\", \"DejaVu Sans\"",
@@ -420,6 +424,7 @@ fn theme_palette(theme: PdfTheme) -> ThemePalette {
             bullet_2: "#d4af37",
             bullet_3: "#a7f3d0",
             bullet_4: "#fbbf24",
+            list_guide: "#323c3a",
             strong_col: "#fef3c7",
             body_font: "\"Amiri\", \"DejaVu Sans\"",
             heading_font: "\"Noto Kufi Arabic\", \"Amiri\", \"DejaVu Sans\"",
@@ -454,6 +459,7 @@ fn theme_palette(theme: PdfTheme) -> ThemePalette {
             bullet_2: "#38bdf8",
             bullet_3: "#34d399",
             bullet_4: "#94a3b8",
+            list_guide: "#2e3545",
             strong_col: "#f8fafc",
             body_font: "\"DejaVu Sans\", \"Amiri\"",
             heading_font: "\"DejaVu Sans\", \"Noto Kufi Arabic\"",
@@ -488,6 +494,7 @@ fn theme_palette(theme: PdfTheme) -> ThemePalette {
             bullet_2: "#0ea5e9",
             bullet_3: "#10b981",
             bullet_4: "#64748b",
+            list_guide: "#cbd5e1",
             strong_col: "#0f172a",
             body_font: "\"DejaVu Sans\", \"Amiri\"",
             heading_font: "\"DejaVu Sans\", \"Noto Kufi Arabic\"",
@@ -522,6 +529,7 @@ fn theme_palette(theme: PdfTheme) -> ThemePalette {
             bullet_2: "#0ea5e9",
             bullet_3: "#10b981",
             bullet_4: "#64748b",
+            list_guide: "#cbd5e1",
             strong_col: "#0f172a",
             body_font: "\"DejaVu Sans\", \"Amiri\"",
             heading_font: "\"DejaVu Sans\", \"Noto Kufi Arabic\"",
@@ -738,21 +746,80 @@ fn build_typst_document(
   block(above: 4mm, below: 3mm, sticky: true)[#it.body]
 }}
 
+#let dp_markers = (
+  text(fill: rgb("{bullet_1}"), weight: "bold")[•],
+  text(fill: rgb("{bullet_2}"), weight: "bold")[◦],
+  text(fill: rgb("{bullet_3}"))[▪],
+  text(fill: rgb("{bullet_4}"))[–],
+)
+#let dp_list(depth, body) = {{
+  let is_sub = depth > 0
+  let marker = dp_markers.at(calc.min(depth, dp_markers.len() - 1))
+  let body_gap = if is_sub {{ 1.6mm }} else {{ 1.9mm }}
+  if is_sub {{
+    let content = block(
+      width: 100%,
+      breakable: true,
+      stroke: ({side_border_key}: 0.8pt + rgb("{list_guide}")),
+      inset: ({side_border_key}: 2.1mm, y: 0.4mm),
+      above: {list_sub_above},
+      below: {list_sub_below},
+    )[
+      #set list(
+        spacing: {list_spacing},
+        indent: 0mm,
+        body-indent: body_gap,
+        marker: marker,
+      )
+      #set enum(
+        spacing: {list_spacing},
+        indent: 0mm,
+        body-indent: body_gap,
+        numbering: (..nums) => text(fill: rgb("{bullet_1}"), weight: "bold")[#numbering("1.", ..nums)],
+      )
+      #body
+    ]
+    block(
+      width: 100%,
+      breakable: true,
+      above: {list_sub_above},
+      below: {list_sub_below},
+      pad({side_border_key}: -2.5mm)[#content],
+    )
+  }} else {{
+    block(
+      width: 100%,
+      breakable: true,
+      above: 0.85em,
+      below: 0.85em,
+    )[
+      #set list(
+        spacing: {list_spacing},
+        indent: 2mm,
+        body-indent: body_gap,
+        marker: marker,
+      )
+      #set enum(
+        spacing: {list_spacing},
+        indent: 2mm,
+        body-indent: body_gap,
+        numbering: (..nums) => text(fill: rgb("{bullet_1}"), weight: "bold")[#numbering("1.", ..nums)],
+      )
+      #body
+    ]
+  }}
+}}
+
 #set list(
-  spacing: 0.9em,
-  indent: 4mm,
-  body-indent: 2.5mm,
-  marker: (
-    text(fill: rgb("{bullet_1}"), weight: "bold")[•],
-    text(fill: rgb("{bullet_2}"), weight: "bold")[◦],
-    text(fill: rgb("{bullet_3}"))[▪],
-    text(fill: rgb("{bullet_4}"))[–],
-  ),
+  spacing: {list_spacing},
+  indent: 2mm,
+  body-indent: 1.9mm,
+  marker: dp_markers,
 )
 #set enum(
-  spacing: 0.9em,
-  indent: 4mm,
-  body-indent: 2.5mm,
+  spacing: {list_spacing},
+  indent: 2mm,
+  body-indent: 1.9mm,
   numbering: (..nums) => text(fill: rgb("{bullet_1}"), weight: "bold")[#numbering("1.", ..nums)],
 )
 
@@ -826,6 +893,10 @@ fn build_typst_document(
         bullet_2 = pal.bullet_2,
         bullet_3 = pal.bullet_3,
         bullet_4 = pal.bullet_4,
+        list_guide = pal.list_guide,
+        list_spacing = if pal.is_arabic_style { "1.25em" } else { "1.05em" },
+        list_sub_above = if pal.is_arabic_style { "1.1em" } else { "0.85em" },
+        list_sub_below = if pal.is_arabic_style { "0.85em" } else { "0.6em" },
         strong_col = pal.strong_col,
         heading_word_spacing = if pal.is_arabic_style { "62%" } else { "100%" },
     );
@@ -1271,19 +1342,24 @@ fn markdown_to_typst_body(
                 if !target.ends_with('\n') {
                     target.push('\n');
                 }
+                let depth = list_stack.len();
+                if depth > 0 {
+                    target.push_str("  ");
+                }
+                target.push_str(&format!("#dp_list({depth})[\n"));
                 list_stack.push(start);
             }
             Event::End(TagEnd::List(_)) => {
                 list_stack.pop();
+                if !target.ends_with('\n') {
+                    target.push('\n');
+                }
+                target.push_str("]\n");
                 if list_stack.is_empty() {
                     target.push('\n');
                 }
             }
             Event::Start(Tag::Item) => {
-                let depth = list_stack.len().saturating_sub(1);
-                for _ in 0..depth {
-                    target.push_str("  ");
-                }
                 let is_ordered = list_stack.last().copied().flatten().is_some();
                 if is_ordered {
                     target.push_str("+ ");
@@ -1456,6 +1532,79 @@ fn compile_typst_to_paged(
     })
 }
 
+/// Inspect the already-compiled Typst document to determine the exact number of front-matter pages
+/// (Cover + all TOC pages, even when the TOC spans multiple pages).
+fn detect_front_matter_pages(
+    doc: &PagedDocument,
+    opts: &MarkdownOptions,
+    toc_entry_count: usize,
+    page_count: u32,
+) -> u32 {
+    if !opts.include_cover && !(opts.include_toc && toc_entry_count > 0) {
+        return 0;
+    }
+
+    let intro = doc.introspector();
+    Label::new(PicoStr::intern("docpipe-body-start"))
+        .and_then(|lbl| intro.elements().query_label(lbl).ok())
+        .and_then(|c| c.location())
+        .and_then(|loc| intro.position(loc))
+        .map(|pos| {
+            (pos.page.get() as u32)
+                .saturating_sub(1)
+                .min(page_count.saturating_sub(1))
+        })
+        .unwrap_or_else(|| {
+            ((opts.include_cover as u32)
+                + ((opts.include_toc && toc_entry_count > 0) as u32))
+                .min(page_count.saturating_sub(1))
+        })
+}
+
+/// Compile Markdown in-memory with Typst (without PDF serialization) to measure the exact
+/// total page count, front-matter page count, and exact 1-based page number of each TOC heading (`h2..h6`).
+pub fn measure_markdown_layout(
+    markdown: &str,
+    opts: &MarkdownOptions,
+) -> Result<MarkdownLayoutMetrics> {
+    if markdown.trim().is_empty() {
+        return Ok(MarkdownLayoutMetrics {
+            page_count: 0,
+            front_matter_pages: 0,
+            toc_pages: Vec::new(),
+        });
+    }
+
+    let full = build_typst_document(markdown, opts, true);
+    let doc = compile_typst_to_paged(full.source, full.vfiles)?;
+    let page_count = (doc.pages().len() as u32).max(1);
+    let intro = doc.introspector();
+
+    let heading_selector = Selector::Elem(HeadingElem::ELEM, None);
+    let mut toc_pages = Vec::new();
+    for elem in intro.elements().query(&heading_selector) {
+        if let Some(h) = elem.to_packed::<HeadingElem>() {
+            let lvl = h.resolve_level(StyleChain::default()).get();
+            if lvl >= 2 {
+                if let Some(loc) = elem.location() {
+                    if let Some(pos) = intro.position(loc) {
+                        toc_pages.push(pos.page.get() as u32);
+                    }
+                }
+            }
+        }
+    }
+
+    let front_matter_pages =
+        detect_front_matter_pages(&doc, opts, full.toc_entry_count, page_count);
+
+    Ok(MarkdownLayoutMetrics {
+        page_count,
+        front_matter_pages,
+        toc_pages,
+    })
+}
+
 /// Compile Markdown + Obsidian syntax directly to a PDF file in 100% pure Rust via embedded `typst` + `typst-pdf`
 /// (zero external `weasyprint` or `chromium` CLI required!).
 pub fn render_markdown_to_pdf_typst(
@@ -1464,10 +1613,62 @@ pub fn render_markdown_to_pdf_typst(
     output_pdf_path: &Path,
     html_preview: String,
 ) -> Result<MarkdownPdfResult> {
+    render_markdown_to_pdf_typst_with_progress(markdown, opts, output_pdf_path, html_preview, |_| {})
+}
+
+/// Compile Markdown + Obsidian syntax directly to a PDF file while streaming real milestone progress events.
+pub fn render_markdown_to_pdf_typst_with_progress<F>(
+    markdown: &str,
+    opts: &MarkdownOptions,
+    output_pdf_path: &Path,
+    html_preview: String,
+    mut on_progress: F,
+) -> Result<MarkdownPdfResult>
+where
+    F: FnMut(StageProgressEvent),
+{
+    on_progress(StageProgressEvent {
+        stage: PipelineStage::Markdown,
+        status: "running".to_string(),
+        current: 1,
+        total: 6,
+        percent: 22.0,
+        message: "Converting Markdown & resolving embedded images...".to_string(),
+    });
     let full = build_typst_document(markdown, opts, true);
-    let doc = compile_typst_to_paged(full.source, full.vfiles)?;
+
+    on_progress(StageProgressEvent {
+        stage: PipelineStage::Pdf,
+        status: "running".to_string(),
+        current: 2,
+        total: 6,
+        percent: 38.0,
+        message: "Laying out paginated PDF document...".to_string(),
+    });
+    let mut doc = compile_typst_to_paged(full.source, full.vfiles)?;
     let page_count = (doc.pages().len() as u32).max(1);
 
+    // Measure exact front-matter pages (Cover + all TOC pages, including multi-page TOCs) directly
+    // from the compiled full document via the `<docpipe-body-start>` marker.
+    let front_matter_pages =
+        detect_front_matter_pages(&doc, opts, full.toc_entry_count, page_count);
+    let body_start_page = (front_matter_pages + 1).min(page_count);
+
+    // Embed front-matter count in PDF keywords so re-opening this PDF in "PDF to Anki" also excludes Cover & TOC
+    if front_matter_pages > 0 {
+        doc.info_mut()
+            .keywords
+            .push(format!("docpipe-front-matter:{front_matter_pages}").into());
+    }
+
+    on_progress(StageProgressEvent {
+        stage: PipelineStage::Pdf,
+        status: "running".to_string(),
+        current: 3,
+        total: 6,
+        percent: 72.0,
+        message: format!("Exporting PDF ({page_count} pages)..."),
+    });
     let pdf_bytes = typst_pdf::pdf(&doc, &PdfOptions::default()).map_err(|errors| {
         let joined = errors
             .iter()
@@ -1477,28 +1678,18 @@ pub fn render_markdown_to_pdf_typst(
         PipelineError::MarkdownPdf(format!("Typst PDF export error: {joined}"))
     })?;
 
+    on_progress(StageProgressEvent {
+        stage: PipelineStage::Pdf,
+        status: "running".to_string(),
+        current: 4,
+        total: 6,
+        percent: 90.0,
+        message: "Writing PDF file to disk...".to_string(),
+    });
     if let Some(parent) = output_pdf_path.parent() {
         std::fs::create_dir_all(parent)?;
     }
     std::fs::write(output_pdf_path, &pdf_bytes)?;
-
-    // Measure exact front-matter pages (Cover + Index/TOC) in ~3ms using in-memory Typst compilation!
-    let front_matter_pages = if opts.include_cover || (opts.include_toc && full.toc_entry_count > 0)
-    {
-        let fm = build_typst_document(markdown, opts, false);
-        match compile_typst_to_paged(fm.source, fm.vfiles) {
-            Ok(fm_doc) => (fm_doc.pages().len() as u32).min(page_count.saturating_sub(1)),
-            Err(_) => {
-                ((opts.include_cover as u32)
-                    + ((opts.include_toc && full.toc_entry_count > 0) as u32))
-                    .min(page_count.saturating_sub(1))
-            }
-        }
-    } else {
-        0
-    };
-
-    let body_start_page = (front_matter_pages + 1).min(page_count);
 
     Ok(MarkdownPdfResult {
         pdf_path: output_pdf_path.to_string_lossy().to_string(),
@@ -1509,4 +1700,274 @@ pub fn render_markdown_to_pdf_typst(
         engine_used: "typst-embedded".to_string(),
         html_preview,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn renders_nested_lists_with_guide_lines_across_themes_and_directions() {
+        let dir = tempfile::tempdir().unwrap();
+
+        let en_md = r#"## Nested Bullets
+
+- Level 1 item with a longer sentence that wraps cleanly across multiple lines to verify that wrapped text stays aligned and never collides with the vertical shadow line of nested levels.
+  - Level 2 child A
+    - Level 3 grandchild A1
+      - Level 4 great-grandchild A1a
+      - Level 4 great-grandchild A1b
+    - Level 3 grandchild A2
+  - Level 2 child B with wrapped text that also spans more than one line inside a nested level to check spacing and guide continuity.
+- Level 1 item 2 (ordered children)
+  1. Ordered step one
+     - Bullet inside ordered step
+       - Deep nested bullet
+  2. Ordered step two
+- Level 1 task items
+  - [x] Completed task
+  - [ ] Pending task
+- Level 1 many ordered items
+  1. Item 1
+  2. Item 2
+  3. Item 3
+  4. Item 4
+  5. Item 5
+  6. Item 6
+  7. Item 7
+  8. Item 8
+  9. Item 9
+  10. Item 10
+      - Sub-bullet under double-digit ordered item
+"#;
+
+        let ar_md = r#"## القوائم المتداخلة
+
+- عنصر من المستوى الأول بنص طويل نسبياً يلتف على أكثر من سطر للتحقق من عدم تداخل النص الملتف مع خط التظليل العمودي للمستويات الفرعية.
+  - عنصر فرعي من المستوى الثاني (أ)
+    - عنصر فرعي من المستوى الثالث (أ-١)
+      - عنصر فرعي من المستوى الرابع
+      - عنصر فرعي آخر من المستوى الرابع
+    - عنصر فرعي من المستوى الثالث (أ-٢)
+  - عنصر فرعي من المستوى الثاني (ب) بنص طويل يلتف على سطرين للتأكد من وضوح المسافة البادئة واستمرارية الخط.
+- عنصر من المستوى الأول يحتوي على قائمة مرقمة
+  1. الخطوة الأولى
+     - نقطة داخل قائمة مرقمة
+       - نقطة متداخلة أعمق
+  2. الخطوة الثانية
+"#;
+
+        let built_en = build_typst_document(
+            en_md,
+            &MarkdownOptions {
+                title: "Nested List Test".to_string(),
+                theme: PdfTheme::AcademicClean,
+                page_size: PageSize::A5,
+                include_cover: false,
+                include_toc: false,
+                rtl: false,
+                ..Default::default()
+            },
+            true,
+        );
+        assert!(built_en.source.contains("#dp_list(0)["));
+        assert!(built_en.source.contains("#dp_list(1)["));
+        assert!(built_en.source.contains("#dp_list(2)["));
+        assert!(built_en.source.contains("#dp_list(3)["));
+
+        let cases = [
+            ("en_academic_clean.pdf", en_md, PdfTheme::AcademicClean, false),
+            ("en_minimal_dark.pdf", en_md, PdfTheme::MinimalDark, false),
+            ("en_compact.pdf", en_md, PdfTheme::CompactStudySheet, false),
+            ("ar_book.pdf", ar_md, PdfTheme::ArabicBook, true),
+            ("ar_book_dark.pdf", ar_md, PdfTheme::ArabicBookDark, true),
+        ];
+
+        // Also verify multi-page list breaking preserves guide lines across pages
+        let mut long_md = String::from("## Long Nested List\n\n");
+        for i in 1..=22 {
+            long_md.push_str(&format!("- Parent item {i}\n  - Child item {i}.1\n    - Grandchild item {i}.1.1\n"));
+        }
+        let long_pdf = dir.path().join("en_multipage.pdf");
+        let long_res = render_markdown_to_pdf_typst(
+            &long_md,
+            &MarkdownOptions {
+                title: "Multi-page List".to_string(),
+                theme: PdfTheme::AcademicClean,
+                page_size: PageSize::A5,
+                include_cover: false,
+                include_toc: false,
+                rtl: false,
+                ..Default::default()
+            },
+            &long_pdf,
+            String::new(),
+        )
+        .unwrap();
+        assert!(long_res.page_count >= 2, "expected long list to break across pages");
+
+        for (fname, md, theme, rtl) in cases {
+            let out_pdf = dir.path().join(fname);
+            let res = render_markdown_to_pdf_typst(
+                md,
+                &MarkdownOptions {
+                    title: fname.to_string(),
+                    theme,
+                    page_size: PageSize::A5,
+                    include_cover: false,
+                    include_toc: false,
+                    rtl,
+                    ..Default::default()
+                },
+                &out_pdf,
+                String::new(),
+            )
+            .unwrap_or_else(|e| panic!("failed rendering {fname}: {e}"));
+            assert!(res.page_count >= 1);
+            assert!(std::fs::metadata(&out_pdf).unwrap().len() > 1024);
+        }
+    }
+
+    #[test]
+    fn measures_exact_page_count_and_toc_heading_pages() {
+        let dir = tempfile::tempdir().unwrap();
+
+        // Empty markdown yields 0 pages
+        let empty = measure_markdown_layout("   \n  ", &MarkdownOptions::default()).unwrap();
+        assert_eq!(empty.page_count, 0);
+        assert!(empty.toc_pages.is_empty());
+
+        // Document with 2 headings on the same page, then a new chapter on a later page
+        let md = r#"# Book Title
+
+## Chapter 1
+
+Short intro paragraph.
+
+### Section 1.1
+
+Another short paragraph on the exact same page as Chapter 1.
+
+## Chapter 2
+
+Second chapter content (starts a new page in ArabicBook theme).
+"#;
+
+        let opts_with_fm = MarkdownOptions {
+            title: "Book Title".to_string(),
+            theme: PdfTheme::ArabicBook,
+            page_size: PageSize::A5,
+            include_cover: true,
+            include_toc: true,
+            rtl: true,
+            ..Default::default()
+        };
+
+        let metrics = measure_markdown_layout(md, &opts_with_fm).unwrap();
+        let pdf_path = dir.path().join("measured.pdf");
+        let rendered =
+            render_markdown_to_pdf_typst(md, &opts_with_fm, &pdf_path, String::new()).unwrap();
+
+        assert_eq!(metrics.page_count, rendered.page_count);
+        assert_eq!(metrics.front_matter_pages, rendered.front_matter_pages);
+        // 3 TOC headings: Chapter 1 (p.3), Section 1.1 (same page p.3!), Chapter 2 (p.4)
+        assert_eq!(metrics.toc_pages.len(), 3);
+        assert_eq!(metrics.toc_pages[0], rendered.body_start_page);
+        assert_eq!(
+            metrics.toc_pages[1], metrics.toc_pages[0],
+            "two short headings on the same page must share the same page number, got {:?}",
+            metrics.toc_pages
+        );
+        assert!(
+            metrics.toc_pages[2] > metrics.toc_pages[1],
+            "Chapter 2 should appear on a later page, got {:?}",
+            metrics.toc_pages
+        );
+
+        // Without Cover & TOC, page_count and every TOC heading page shift down by front_matter_pages
+        let opts_no_fm = MarkdownOptions {
+            include_cover: false,
+            include_toc: false,
+            ..opts_with_fm
+        };
+        let metrics_no_fm = measure_markdown_layout(md, &opts_no_fm).unwrap();
+        assert_eq!(metrics_no_fm.front_matter_pages, 0);
+        assert_eq!(
+            metrics_no_fm.page_count + metrics.front_matter_pages,
+            metrics.page_count
+        );
+        assert_eq!(metrics_no_fm.toc_pages[0], 1);
+        assert_eq!(metrics_no_fm.toc_pages[1], 1);
+        assert!(metrics_no_fm.toc_pages[2] >= 2);
+    }
+
+    #[test]
+    fn excludes_full_multipage_toc_and_persists_front_matter_metadata() {
+        let dir = tempfile::tempdir().unwrap();
+
+        // Generate 45 headings so the A5 Table of Contents spans multiple pages (>= 2 TOC pages)
+        let mut md = String::from("# Comprehensive Study Book\n\n");
+        for i in 1..=45 {
+            md.push_str(&format!(
+                "### Topic {i}: Detailed Study Concept Heading\n\nSummary text for topic {i}.\n\n"
+            ));
+        }
+
+        // 1. Cover + Multi-page TOC
+        let opts_cover_toc = MarkdownOptions {
+            title: "Comprehensive Study Book".to_string(),
+            theme: PdfTheme::AcademicClean,
+            page_size: PageSize::A5,
+            include_cover: true,
+            include_toc: true,
+            rtl: false,
+            ..Default::default()
+        };
+        let pdf_path = dir.path().join("multipage_toc.pdf");
+        let rendered =
+            render_markdown_to_pdf_typst(&md, &opts_cover_toc, &pdf_path, String::new()).unwrap();
+        let metrics = measure_markdown_layout(&md, &opts_cover_toc).unwrap();
+
+        assert!(
+            rendered.front_matter_pages >= 3,
+            "expected Cover (1) + multi-page TOC (>=2) >= 3 front-matter pages, got {}",
+            rendered.front_matter_pages
+        );
+        assert_eq!(rendered.front_matter_pages, metrics.front_matter_pages);
+        assert_eq!(rendered.body_start_page, rendered.front_matter_pages + 1);
+        assert_eq!(
+            rendered.body_start_page, metrics.toc_pages[0],
+            "body_start_page must match exact first body heading page"
+        );
+
+        // Re-inspecting the exported PDF must recover the exact front-matter count for PDF-to-Anki
+        let inspected = crate::pdf::inspect_pdf(&pdf_path).unwrap();
+        assert_eq!(inspected.page_count, rendered.page_count);
+        assert_eq!(inspected.front_matter_pages, rendered.front_matter_pages);
+
+        // 2. Multi-page TOC WITHOUT Cover
+        let opts_toc_only = MarkdownOptions {
+            include_cover: false,
+            ..opts_cover_toc
+        };
+        let pdf_toc_only = dir.path().join("toc_only.pdf");
+        let rendered_toc_only =
+            render_markdown_to_pdf_typst(&md, &opts_toc_only, &pdf_toc_only, String::new())
+                .unwrap();
+        let metrics_toc_only = measure_markdown_layout(&md, &opts_toc_only).unwrap();
+        assert!(
+            rendered_toc_only.front_matter_pages >= 2,
+            "expected multi-page TOC without cover to have >=2 front-matter pages, got {}",
+            rendered_toc_only.front_matter_pages
+        );
+        assert_eq!(
+            rendered_toc_only.body_start_page,
+            metrics_toc_only.toc_pages[0]
+        );
+        let inspected_toc_only = crate::pdf::inspect_pdf(&pdf_toc_only).unwrap();
+        assert_eq!(
+            inspected_toc_only.front_matter_pages,
+            rendered_toc_only.front_matter_pages
+        );
+    }
 }
