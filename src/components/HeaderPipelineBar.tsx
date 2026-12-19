@@ -107,7 +107,7 @@ export const HeaderPipelineBar: React.FC<HeaderPipelineBarProps> = ({
                 DocPipe
               </span>
               <span className="rounded-md bg-elevated border border-border px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-                v2
+                v0.1
               </span>
             </div>
             <p className="text-[11px] text-muted-foreground">
