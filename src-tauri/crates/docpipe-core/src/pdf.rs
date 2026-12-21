@@ -1,5 +1,7 @@
 use crate::cancel::CancelToken;
-use crate::image_ops::{encode_thumbnail_data_url, save_processed_image};
+use crate::image_ops::{
+    encode_thumbnail_data_url, save_processed_image, DEFAULT_THUMBNAIL_MAX_DIM,
+};
 use crate::page_range::parse_page_range;
 use crate::types::{
     ImageOptions, ImageReadyEvent, PageImage, PdfMetadata, PipelineError, PipelineStage, Result,
@@ -181,7 +183,8 @@ where
         let final_path = output_dir.join(&final_name);
 
         let (width, height, size_bytes) = save_processed_image(&decoded, &final_path, opts)?;
-        let thumbnail_data_url = encode_thumbnail_data_url(&decoded, 480)?;
+        let thumbnail_data_url =
+            encode_thumbnail_data_url(&decoded, DEFAULT_THUMBNAIL_MAX_DIM)?;
         cancel.check()?;
 
         let page_img = PageImage {

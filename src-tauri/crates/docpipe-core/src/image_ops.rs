@@ -6,10 +6,13 @@ use std::io::Cursor;
 use std::path::Path;
 use uuid::Uuid;
 
-/// Generate a lightweight PNG/WebP data URL thumbnail for crisp grid previews in the UI.
+/// Default maximum dimension (in pixels) for high-DPI grid & fallback thumbnails.
+pub const DEFAULT_THUMBNAIL_MAX_DIM: u32 = 960;
+
+/// Generate a crisp PNG data URL thumbnail for grid previews and fallback rendering in the UI.
 pub fn encode_thumbnail_data_url(img: &DynamicImage, max_dim: u32) -> Result<String> {
     let thumb = if img.width() > max_dim || img.height() > max_dim {
-        img.resize(max_dim, max_dim, FilterType::Triangle)
+        img.resize(max_dim, max_dim, FilterType::Lanczos3)
     } else {
         img.clone()
     };
@@ -141,7 +144,7 @@ pub fn transform_image_file(path: &Path, op: ImageTransformOp) -> Result<PageIma
 
     let size_bytes = std::fs::metadata(path)?.len();
     let (width, height) = transformed.dimensions();
-    let thumbnail_data_url = encode_thumbnail_data_url(&transformed, 480)?;
+    let thumbnail_data_url = encode_thumbnail_data_url(&transformed, DEFAULT_THUMBNAIL_MAX_DIM)?;
     let name = path
         .file_name()
         .and_then(|n| n.to_str())
@@ -173,7 +176,7 @@ pub fn load_page_image_from_file(
     let img = image::open(path).map_err(|e| PipelineError::ImageProcess(e.to_string()))?;
     let (width, height) = img.dimensions();
     let size_bytes = std::fs::metadata(path)?.len();
-    let thumbnail_data_url = encode_thumbnail_data_url(&img, 480)?;
+    let thumbnail_data_url = encode_thumbnail_data_url(&img, DEFAULT_THUMBNAIL_MAX_DIM)?;
 
     let ext = path
         .extension()

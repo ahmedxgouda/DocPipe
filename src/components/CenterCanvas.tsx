@@ -40,6 +40,7 @@ import {
 } from "@/components/ui/tooltip";
 import { TRANSLATIONS, type UiLocale } from "@/lib/i18n";
 import { buildPreviewHtml, getPageSizeFactor } from "@/lib/markdown-preview";
+import { getAssetImageUrl } from "@/lib/tauri-api";
 import { cn, formatBytes } from "@/lib/utils";
 import {
   PRESET_DEFINITIONS,
@@ -480,8 +481,19 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
                   >
                     <div className="relative aspect-[3/4] w-full overflow-hidden bg-background/80">
                       <img
-                        src={item.thumbnailDataUrl}
+                        src={getAssetImageUrl(
+                          item.path,
+                          item.thumbnailDataUrl,
+                          item.revision ?? item.sizeBytes
+                        )}
                         alt={item.name}
+                        loading="lazy"
+                        decoding="async"
+                        onError={(e) => {
+                          if (e.currentTarget.src !== item.thumbnailDataUrl) {
+                            e.currentTarget.src = item.thumbnailDataUrl;
+                          }
+                        }}
                         className={cn(
                           "h-full w-full object-contain transition-transform duration-150",
                           item.transforming && "opacity-40 scale-95"
@@ -719,7 +731,7 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
           if (!open) setLightboxId(null);
         }}
       >
-        <DialogContent className="max-w-3xl">
+        <DialogContent className="max-w-4xl">
           {lightboxItem && (
             <>
               <DialogHeader>
@@ -735,11 +747,21 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
                   {formatBytes(lightboxItem.sizeBytes)}
                 </DialogDescription>
               </DialogHeader>
-              <div className="flex max-h-[68vh] items-center justify-center overflow-auto rounded-xl border border-border bg-background p-3">
+              <div className="flex max-h-[72vh] items-center justify-center overflow-auto rounded-xl border border-border bg-background p-3">
                 <img
-                  src={lightboxItem.thumbnailDataUrl}
+                  src={getAssetImageUrl(
+                    lightboxItem.path,
+                    lightboxItem.thumbnailDataUrl,
+                    lightboxItem.revision ?? lightboxItem.sizeBytes
+                  )}
                   alt={lightboxItem.name}
-                  className="max-h-[62vh] w-auto rounded-lg object-contain"
+                  decoding="async"
+                  onError={(e) => {
+                    if (e.currentTarget.src !== lightboxItem.thumbnailDataUrl) {
+                      e.currentTarget.src = lightboxItem.thumbnailDataUrl;
+                    }
+                  }}
+                  className="max-h-[68vh] w-auto rounded-lg object-contain"
                 />
               </div>
               <div className="flex items-center justify-between">

@@ -755,6 +755,7 @@ export function App() {
                     sizeBytes: updated.sizeBytes,
                     rotation: (it.rotation + updated.rotation) % 360,
                     cropped: it.cropped || updated.cropped,
+                    revision: (it.revision ?? 0) + 1,
                     transforming: false,
                   }
                 : it

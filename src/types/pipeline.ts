@@ -81,6 +81,8 @@ export interface CanvasItem extends PageImage {
   backText: string;
   extraText: string;
   transforming?: boolean;
+  /** Bumped after in-place disk transforms (rotate/crop) to bust asset protocol cache. */
+  revision?: number;
 }
 
 export interface CardSubmission {

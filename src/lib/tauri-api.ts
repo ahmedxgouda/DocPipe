@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { buildPreviewHtml, estimateMarkdownLayout } from "@/lib/markdown-preview";
@@ -64,6 +64,31 @@ function abortableDelay(ms: number, signal?: AbortSignal): Promise<void> {
     }, ms);
     signal?.addEventListener("abort", onAbort, { once: true });
   });
+}
+
+export function getAssetImageUrl(
+  path: string,
+  fallbackDataUrl: string,
+  cacheKey?: string | number
+): string {
+  if (
+    !isTauriRuntime() ||
+    !path ||
+    path.startsWith("data:") ||
+    path.startsWith("blob:")
+  ) {
+    return fallbackDataUrl;
+  }
+  try {
+    const assetUrl = convertFileSrc(path);
+    if (cacheKey === undefined || cacheKey === "") {
+      return assetUrl;
+    }
+    const sep = assetUrl.includes("?") ? "&" : "?";
+    return `${assetUrl}${sep}v=${encodeURIComponent(String(cacheKey))}`;
+  } catch {
+    return fallbackDataUrl;
+  }
 }
 
 export async function cancelPipeline(runId?: string | null): Promise<boolean> {
