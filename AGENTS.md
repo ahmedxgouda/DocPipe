@@ -12,7 +12,7 @@ All core document processing is **100% pure Rust** inside `docpipe-core` with **
 
 ## Repository Layout
 
-- `index.html`, `vite.config.ts`, `tailwind.config.ts`, `tsconfig.json` — Vite + React + Tailwind configuration (`@/*` aliases `./src/*`).
+- `index.html`, `vite.config.ts`, `src/index.css`, `tsconfig.json` — Vite + React + Tailwind CSS v4 (`@tailwindcss/vite`) configuration (`@/*` aliases `./src/*`).
 - `docpipe-icon.svg` — App icon (imported in `HeaderPipelineBar.tsx` and linked in `index.html`).
 - `.github/` — CI/CD and dependency automation:
   - `.github/workflows/release.yml` — Triggered on `release: [published]`; builds and uploads Tauri v2 installers for macOS (Apple Silicon & Intel), Linux (`ubuntu-22.04`), and Windows (`windows-latest`) using SHA-pinned actions.
