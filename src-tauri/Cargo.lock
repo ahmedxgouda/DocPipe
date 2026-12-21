@@ -1011,7 +1011,7 @@ dependencies = [
 
 [[package]]
 name = "docpipe"
-version = "0.1.0"
+version = "0.2.1"
 dependencies = [
  "docpipe-core",
  "serde",
@@ -1026,7 +1026,7 @@ dependencies = [
 
 [[package]]
 name = "docpipe-core"
-version = "0.1.0"
+version = "0.2.1"
 dependencies = [
  "base64 0.23.1",
  "chrono",
