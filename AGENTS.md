@@ -14,21 +14,36 @@ All core document processing is **100% pure Rust** inside `docpipe-core` with **
 
 - `index.html`, `vite.config.ts`, `src/index.css`, `tsconfig.json` — Vite + React + Tailwind CSS v4 (`@tailwindcss/vite`) configuration (`@/*` aliases `./src/*`).
 - `docpipe-icon.svg` — App icon (imported in `HeaderPipelineBar.tsx` and linked in `index.html`).
+- `.agents/skills/frontend-architecture/SKILL.md` — Project skill documenting DocPipe's frontend modularity rules (identity components, per-view splitting, domain hooks, per-file `src/types/` and `src/interfaces/`).
 - `.github/` — CI/CD and dependency automation:
   - `.github/workflows/release.yml` — Triggered on `release: [published]`; builds and uploads Tauri v2 installers for macOS (Apple Silicon & Intel), Linux (`ubuntu-22.04`), and Windows (`windows-latest`) using SHA-pinned actions.
   - `.github/dependabot.yml` — Daily Dependabot updates for npm, Cargo (`/src-tauri`), and GitHub Actions.
 - `src/` — Frontend UI:
-  - `src/App.tsx` — Top-level state, Tauri event subscriptions, pipeline run lifecycle & cancellation (`Esc` shortcut), orchestration, and debounced Typst layout measurement.
+  - `src/App.tsx` — Slim root composition mounting `PipelineProvider` and the workbench identity components.
+  - `src/context/PipelineContext.tsx` — Coordinates domain hooks into a unified `PipelineProvider` and `usePipeline` hook.
+  - `src/hooks/` — Reusable domain hooks:
+    - `useUserPreferences.ts` — Persisted preferences, active stages, and `<html class="dark" dir="...">` sync.
+    - `useAnkiConnection.ts` — Live AnkiConnect polling, metadata, and deck creation.
+    - `usePipelineExecution.ts` — Per-run `runId` + `AbortController` cancellation, progress, and status banner notifications.
+    - `useMarkdownLayout.ts` — Debounced Typst layout measurement (`measure_markdown_layout`) with fallback estimation.
+    - `useCanvasItems.ts` — Selection state, card caption edits, and single/batch image transforms.
+    - `usePipelineActions.ts` — PDF rasterization, MD→PDF→Anki orchestration, and AnkiConnect / `.apkg` delivery.
+    - `useFileIngestion.ts` — Native/browser file drop, file dialogs, sample Markdown loaders, and Tauri backend event subscriptions.
+    - `useKeyboardShortcuts.ts` — Global shortcuts (`Ctrl+Enter`, `Esc`, `?`, `Alt+1–4`, `Space`, arrow keys).
+  - `src/components/workbench/` — Single-responsibility identity components connecting `PipelineContext` to layout regions (`WorkbenchShell`, `WorkbenchHeader`, `WorkbenchSidebar`, `WorkbenchCanvas`, `WorkbenchCardQueue`, `WorkbenchFooter`, `WorkbenchDialogs`).
   - `src/components/HeaderPipelineBar.tsx` — Brand bar, interactive 4-stage pipeline flow, live progress + inline Cancel button, preset pills, locale (`EN`/`عربي`) & theme toggles.
   - `src/components/LeftSidebar.tsx` — Adaptive per-stage controls (Markdown, PDF, Images, Anki).
-  - `src/components/CenterCanvas.tsx` — Split Markdown editor + live iframe preview, or rasterized page/image grid with lightbox.
+  - `src/components/CenterCanvas.tsx` & `src/components/canvas/` — Canvas orchestrator delegating each view and overlay to dedicated components (`CanvasEmptyView`, `MarkdownSplitView`, `PagesGridView`, `CanvasPageCard`, `CanvasGridActionBar`, `CanvasToolbar`, `CanvasDropOverlay`, `CanvasLightboxDialog`).
   - `src/components/RightCardQueue.tsx` — Selected Anki cards rail and inline front/back caption editors.
   - `src/components/BottomStatusBar.tsx` — AnkiConnect live status, notifications, shortcut hints, and adaptive primary CTA / Cancel Pipeline button.
   - `src/components/ui/` — Reusable Radix/Tailwind primitives (`switch.tsx`, `button.tsx`, `input.tsx`, `select.tsx`, `slider.tsx`, `dialog.tsx`, etc.).
   - `src/lib/markdown-preview.ts` — Live HTML preview builder, theme CSS, sample Markdown, and content-aware fallback layout estimator.
+  - `src/lib/canvas-items.ts` — `pageImageToCanvasItem` mapper and browser-preview canvas transform fallback.
   - `src/lib/tauri-api.ts` — Typed Tauri `invoke` / `listen` wrappers with `cancelPipeline`, `PipelineCallControl` (`runId` + `AbortSignal`), and browser-preview fallbacks.
   - `src/lib/i18n.ts` — Complete English (`en`) and Arabic (`ar`) UI translations.
-  - `src/types/pipeline.ts` — Shared TypeScript interfaces mirroring `docpipe-core` serde types (camelCase).
+  - `src/constants/pipeline.ts` — Runtime pipeline constants (`PIPELINE_STAGES`, `PRESET_DEFINITIONS`, `PDF_THEMES`, `DEFAULT_PREFERENCES`).
+  - `src/types/` — Strictly `type` aliases, **one type per kebab-case file** (barrel in `src/types/index.ts`).
+  - `src/interfaces/` — Strictly `interface` declarations, **one interface per kebab-case file**: domain models at root (`src/interfaces/*.ts`), component props in `src/interfaces/props/`, hook option/dependency interfaces in `src/interfaces/hooks/` (barrel in `src/interfaces/index.ts`).
 - `src-tauri/` — Tauri v2 desktop shell:
   - `src-tauri/tauri.conf.json` — Tauri v2 app metadata, window settings, and cross-platform bundle targets & icons (`.png`, `.icns`, `.ico`).
   - `src-tauri/src/lib.rs` — Tauri builder, `PipelineCancelState` registration, and command registration (`tauri::generate_handler!`).
@@ -89,10 +104,19 @@ When updating themes, spacing, callouts, or list styles:
 - Use logical Tailwind properties (`border-s`/`border-e`, `ms-*`/`me-*`, `ps-*`/`pe-*`, `text-start`) and explicit `ltr:` / `rtl:` variants for directional transforms (see `src/components/ui/switch.tsx`).
 - Keep `html[dir="rtl"] #root` in `src/index.css` so `#root` never overrides RTL font rules with an English-first stack; use `Noto Sans Arabic` (weights `400–700`) for Arabic UI and zero out `letter-spacing` on `.tracking-*` in RTL so Arabic cursive joining stays intact.
 
-### 4. Performance, Progress, Cancellation & Type Safety
+### 4. Frontend Modularity, Types & Interfaces
+Follow the workspace skill [`.agents/skills/frontend-architecture/SKILL.md`](.agents/skills/frontend-architecture/SKILL.md) whenever adding or refactoring frontend code:
+- **Identity & Per-View Components**: Keep `App.tsx` and container components (such as `CenterCanvas.tsx`) as thin orchestrators. Give each distinct UI region, view mode, overlay, or modal its own focused component (e.g., `src/components/workbench/*`, `src/components/canvas/*`).
+- **Domain Hooks & Context**: Place stateful business logic in focused hooks under `src/hooks/` and compose cross-panel state in `src/context/PipelineContext.tsx` rather than bloating components.
+- **Strict Type vs. Interface Separation**:
+  - Put every `type` alias in its own kebab-case file under `src/types/` and export it from `src/types/index.ts`. Never define `interface` declarations inside `src/types/`.
+  - Put every `interface` in its own kebab-case file under `src/interfaces/` (domain interfaces at `src/interfaces/<name>.ts`, component props at `src/interfaces/props/<component>-props.ts`, hook deps/options at `src/interfaces/hooks/<hook>-deps.ts`) and export it from `src/interfaces/index.ts`. Do not leave inline `interface` declarations inside components or hooks.
+  - Put runtime constants (arrays, lookup tables, default objects) in `src/constants/`, never in `src/types/` or `src/interfaces/`.
+
+### 5. Performance, Progress, Cancellation & Type Safety
 - `tsconfig.json` enforces `strict`, `noUnusedLocals`, and `noUnusedParameters`.
 - Avoid triggering full iframe preview re-renders on every keystroke in sidebar metadata inputs: `LeftSidebar.tsx` buffers `title` and `description` locally and commits on `onBlur` (or `Enter`).
 - Long-running Rust commands should accept `run_id: Option<String>`, register a per-run `CancelToken` in `PipelineCancelState`, run blocking work via `run_blocking_cancellable` (or `tokio::select!` for async I/O), guard emitted `StageProgressEvent` / `ImageReadyEvent` callbacks with `!token.is_cancelled()`, and clean up any partial output files on `PipelineError::Cancelled`.
-- Keep `src-tauri/crates/docpipe-core/src/types.rs` and `src/types/pipeline.ts` strictly aligned (`#[serde(rename_all = "camelCase")]`).
+- Keep `src-tauri/crates/docpipe-core/src/types.rs` and the corresponding models in `src/types/` and `src/interfaces/` strictly aligned (`#[serde(rename_all = "camelCase")]`).
 - Do not introduce external runtime CLI dependencies (keep everything embedded in Rust).
 - Pin all GitHub Actions in `.github/workflows/` to full 40-character commit SHAs with `# vX.Y.Z` version comments so Dependabot can track and update them cleanly.
