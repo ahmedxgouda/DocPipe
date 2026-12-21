@@ -4,8 +4,8 @@ import {
   createAnkiDeck,
   getAnkiMetadata,
 } from "@/lib/tauri-api";
-import type { AnkiMetadata } from "@/types/anki-metadata";
-import type { AnkiStatus } from "@/types/anki-status";
+import type { AnkiMetadata } from "@/interfaces/anki-metadata";
+import type { AnkiStatus } from "@/interfaces/anki-status";
 
 const INITIAL_ANKI_STATUS: AnkiStatus = {
   connected: false,

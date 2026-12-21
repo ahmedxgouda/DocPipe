@@ -7,14 +7,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import type { ShortcutsDialogProps } from "@/interfaces/props/shortcuts-dialog-props";
 import { TRANSLATIONS } from "@/lib/i18n";
-import type { UiLocale } from "@/types/ui-locale";
-
-interface ShortcutsDialogProps {
-  open: boolean;
-  uiLocale: UiLocale;
-  onOpenChange: (open: boolean) => void;
-}
 
 export const ShortcutsDialog: React.FC<ShortcutsDialogProps> = ({
   open,

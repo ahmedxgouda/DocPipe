@@ -2,27 +2,9 @@ import React from "react";
 import { Layers, ShieldCheck, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import type { RightCardQueueProps } from "@/interfaces/props/right-card-queue-props";
 import { TRANSLATIONS } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import type { AnkiOptions } from "@/types/anki-options";
-import type { CanvasItem } from "@/types/canvas-item";
-import type { UiLocale } from "@/types/ui-locale";
-
-interface RightCardQueueProps {
-  visible: boolean;
-  uiLocale: UiLocale;
-  items: CanvasItem[];
-  ankiOpts: AnkiOptions;
-  excludedFrontMatterPages: number;
-  focusedIndex: number;
-  onFocusItem: (id: string) => void;
-  onExcludeItem: (id: string) => void;
-  onUpdateCardText: (
-    id: string,
-    field: "frontText" | "backText",
-    value: string
-  ) => void;
-}
 
 export const RightCardQueue: React.FC<RightCardQueueProps> = ({
   visible,

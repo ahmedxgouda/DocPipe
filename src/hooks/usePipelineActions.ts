@@ -1,9 +1,9 @@
-import {
-  type Dispatch,
-  type MutableRefObject,
-  type SetStateAction,
-  useCallback,
-} from "react";
+import { useCallback } from "react";
+import type { CanvasItem } from "@/interfaces/canvas-item";
+import type { CardSubmission } from "@/interfaces/card-submission";
+import type { UsePipelineActionsDeps } from "@/interfaces/hooks/use-pipeline-actions-deps";
+import type { MarkdownOptions } from "@/interfaces/markdown-options";
+import type { PipelineCallControl } from "@/interfaces/pipeline-call-control";
 import { pageImageToCanvasItem } from "@/lib/canvas-items";
 import {
   checkMissingMarkdownImages,
@@ -15,58 +15,6 @@ import {
   rasterizePdfPages,
 } from "@/lib/tauri-api";
 import { validatePageRange } from "@/lib/utils";
-import type { ActivePipelineRun } from "@/types/active-pipeline-run";
-import type { AnkiOptions } from "@/types/anki-options";
-import type { AnkiStatus } from "@/types/anki-status";
-import type { CanvasItem } from "@/types/canvas-item";
-import type { CardSubmission } from "@/types/card-submission";
-import type { CenterView } from "@/types/center-view";
-import type { ImageOptions } from "@/types/image-options";
-import type { MarkdownOptions } from "@/types/markdown-options";
-import type { MarkdownPdfResult } from "@/types/markdown-pdf-result";
-import type { PdfMetadata } from "@/types/pdf-metadata";
-import type { PipelineCallControl } from "@/types/pipeline-call-control";
-import type { PipelinePreset } from "@/types/pipeline-preset";
-import type { PipelineStage } from "@/types/pipeline-stage";
-import type { StageProgressEvent } from "@/types/stage-progress-event";
-import type { StatusBanner } from "@/types/status-banner";
-
-interface UsePipelineActionsDeps {
-  preset: PipelinePreset;
-  setPreset: Dispatch<SetStateAction<PipelinePreset>>;
-  centerView: CenterView;
-  setCenterView: Dispatch<SetStateAction<CenterView>>;
-  markdownText: string;
-  markdownOpts: MarkdownOptions;
-  imageOpts: ImageOptions;
-  ankiOpts: AnkiOptions;
-  ankiUrl: string;
-  ankiStatus: AnkiStatus;
-  pdfMeta: PdfMetadata | null;
-  setPdfMeta: Dispatch<SetStateAction<PdfMetadata | null>>;
-  pageRange: string;
-  setPageRange: Dispatch<SetStateAction<string>>;
-  lastPdfResult: MarkdownPdfResult | null;
-  setLastPdfResult: Dispatch<SetStateAction<MarkdownPdfResult | null>>;
-  items: CanvasItem[];
-  setItems: Dispatch<SetStateAction<CanvasItem[]>>;
-  setPendingSkeletonCount: Dispatch<SetStateAction<number>>;
-  setFocusedIndex: Dispatch<SetStateAction<number>>;
-  isRunning: boolean;
-  activeRunRef: MutableRefObject<ActivePipelineRun | null>;
-  beginPipelineRun: () => PipelineCallControl & {
-    runId: string;
-    signal: AbortSignal;
-  };
-  endPipelineRun: (runId: string) => void;
-  handlePipelineError: (err: unknown, signal?: AbortSignal) => void;
-  notify: (kind: StatusBanner["kind"], text: string) => void;
-  setProgress: (ev: StageProgressEvent | null) => void;
-  setCompletedStages: Dispatch<SetStateAction<Set<PipelineStage>>>;
-  markStageCompleted: (stage: PipelineStage) => void;
-  setStatusBanner: (banner: StatusBanner | null) => void;
-  onMissingImagesDetected: (missing: string[], pendingExport: boolean) => void;
-}
 
 export function usePipelineActions({
   preset,

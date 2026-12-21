@@ -27,48 +27,12 @@ import {
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { PDF_THEMES, PRESET_DEFINITIONS } from "@/constants/pipeline";
+import type { LeftSidebarProps } from "@/interfaces/props/left-sidebar-props";
 import { TRANSLATIONS } from "@/lib/i18n";
 import { getPageSizeFactor } from "@/lib/markdown-preview";
 import { cn, formatBytes, validatePageRange } from "@/lib/utils";
-import type { AnkiMetadata } from "@/types/anki-metadata";
-import type { AnkiOptions } from "@/types/anki-options";
-import type { ImageOptions } from "@/types/image-options";
-import type { MarkdownOptions } from "@/types/markdown-options";
 import type { PageMargins } from "@/types/page-margins";
 import type { PageSize } from "@/types/page-size";
-import type { PdfMetadata } from "@/types/pdf-metadata";
-import type { PipelinePreset } from "@/types/pipeline-preset";
-import type { UiLocale } from "@/types/ui-locale";
-
-interface LeftSidebarProps {
-  preset: PipelinePreset;
-  uiLocale: UiLocale;
-  // Markdown
-  markdownFilePath: string | null;
-  markdownOpts: MarkdownOptions;
-  onMarkdownOptsChange: (next: MarkdownOptions) => void;
-  onBrowseMarkdown: () => void;
-  onBrowseImagesDir: () => void;
-  onLoadSampleMarkdown: (lang: "ar" | "en") => void;
-  // PDF
-  pdfMeta: PdfMetadata | null;
-  pageRange: string;
-  onPageRangeChange: (expr: string) => void;
-  onBrowsePdf: () => void;
-  onRasterizeNow: () => void;
-  // Images
-  imageOpts: ImageOptions;
-  onImageOptsChange: (next: ImageOptions) => void;
-  onBrowseImages: () => void;
-  // Anki
-  ankiOpts: AnkiOptions;
-  onAnkiOptsChange: (next: AnkiOptions) => void;
-  ankiMeta: AnkiMetadata;
-  ankiConnected: boolean;
-  onRefreshAnki: () => void;
-  onCreateDeck: (deckName: string) => Promise<void>;
-  isRunning: boolean;
-}
 
 const SectionHeader: React.FC<{
   icon: React.ComponentType<{ className?: string }>;

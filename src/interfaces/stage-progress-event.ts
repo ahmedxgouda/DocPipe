@@ -1,4 +1,4 @@
-import type { PipelineStage } from "./pipeline-stage";
+import type { PipelineStage } from "@/types/pipeline-stage";
 
 export interface StageProgressEvent {
   stage: PipelineStage;

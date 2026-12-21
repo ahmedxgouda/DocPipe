@@ -1,6 +1,6 @@
-import type { PageMargins } from "./page-margins";
-import type { PageSize } from "./page-size";
-import type { PdfTheme } from "./pdf-theme";
+import type { PageMargins } from "@/types/page-margins";
+import type { PageSize } from "@/types/page-size";
+import type { PdfTheme } from "@/types/pdf-theme";
 
 export interface MarkdownOptions {
   title: string;

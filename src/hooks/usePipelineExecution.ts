@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TRANSLATIONS } from "@/lib/i18n";
 import { cancelPipeline, isPipelineCancelledError } from "@/lib/tauri-api";
-import type { ActivePipelineRun } from "@/types/active-pipeline-run";
-import type { PipelineCallControl } from "@/types/pipeline-call-control";
+import type { ActivePipelineRun } from "@/interfaces/active-pipeline-run";
+import type { PipelineCallControl } from "@/interfaces/pipeline-call-control";
+import type { StageProgressEvent } from "@/interfaces/stage-progress-event";
+import type { StatusBanner } from "@/interfaces/status-banner";
 import type { PipelineStage } from "@/types/pipeline-stage";
-import type { StageProgressEvent } from "@/types/stage-progress-event";
-import type { StatusBanner } from "@/types/status-banner";
 import type { UiLocale } from "@/types/ui-locale";
 
 export function usePipelineExecution(uiLocale: UiLocale) {

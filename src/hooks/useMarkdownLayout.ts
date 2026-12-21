@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { estimateMarkdownLayout } from "@/lib/markdown-preview";
 import { measureMarkdownLayout } from "@/lib/tauri-api";
-import type { MarkdownLayoutMetrics } from "@/types/markdown-layout-metrics";
-import type { MarkdownOptions } from "@/types/markdown-options";
+import type { MarkdownLayoutMetrics } from "@/interfaces/markdown-layout-metrics";
+import type { MarkdownOptions } from "@/interfaces/markdown-options";
 
 export function useMarkdownLayout(
   enabled: boolean,

@@ -1,4 +1,4 @@
-import type { ImageFormat } from "./image-format";
+import type { ImageFormat } from "@/types/image-format";
 
 export interface PageImage {
   id: string;

@@ -1,5 +1,5 @@
-import type { PipelinePreset } from "./pipeline-preset";
-import type { PipelineStage } from "./pipeline-stage";
+import type { PipelinePreset } from "@/types/pipeline-preset";
+import type { PipelineStage } from "@/types/pipeline-stage";
 
 export interface PresetDefinition {
   id: PipelinePreset;

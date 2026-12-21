@@ -1,7 +1,7 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import type { PageRangeValidation } from "@/interfaces/page-range-validation";
 import type { DetectedFileKind } from "@/types/detected-file-kind";
-import type { PageRangeValidation } from "@/types/page-range-validation";
 import type { PipelinePreset } from "@/types/pipeline-preset";
 
 export type { DetectedFileKind, PageRangeValidation };

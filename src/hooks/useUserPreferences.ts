@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { DEFAULT_PREFERENCES, PRESET_DEFINITIONS } from "@/constants/pipeline";
 import { loadUserPreferences, saveUserPreferences } from "@/lib/tauri-api";
-import type { AnkiOptions } from "@/types/anki-options";
-import type { ImageOptions } from "@/types/image-options";
-import type { MarkdownOptions } from "@/types/markdown-options";
+import type { AnkiOptions } from "@/interfaces/anki-options";
+import type { ImageOptions } from "@/interfaces/image-options";
+import type { MarkdownOptions } from "@/interfaces/markdown-options";
 import type { PipelinePreset } from "@/types/pipeline-preset";
 import type { ThemeMode } from "@/types/theme-mode";
 import type { UiLocale } from "@/types/ui-locale";

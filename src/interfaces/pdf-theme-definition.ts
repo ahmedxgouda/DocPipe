@@ -1,4 +1,4 @@
-import type { PdfTheme } from "./pdf-theme";
+import type { PdfTheme } from "@/types/pdf-theme";
 
 export interface PdfThemeDefinition {
   id: PdfTheme;

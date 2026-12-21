@@ -1,6 +1,6 @@
-import type { CanvasItem } from "@/types/canvas-item";
+import type { CanvasItem } from "@/interfaces/canvas-item";
+import type { PageImage } from "@/interfaces/page-image";
 import type { ImageTransformOp } from "@/types/image-transform-op";
-import type { PageImage } from "@/types/page-image";
 
 export function pageImageToCanvasItem(img: PageImage): CanvasItem {
   return {

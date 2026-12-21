@@ -13,10 +13,10 @@ import { useMarkdownLayout } from "@/hooks/useMarkdownLayout";
 import { usePipelineActions } from "@/hooks/usePipelineActions";
 import { usePipelineExecution } from "@/hooks/usePipelineExecution";
 import { useUserPreferences } from "@/hooks/useUserPreferences";
+import type { MarkdownPdfResult } from "@/interfaces/markdown-pdf-result";
+import type { PdfMetadata } from "@/interfaces/pdf-metadata";
+import type { PipelineContextValue } from "@/interfaces/pipeline-context-value";
 import type { CenterView } from "@/types/center-view";
-import type { MarkdownPdfResult } from "@/types/markdown-pdf-result";
-import type { PdfMetadata } from "@/types/pdf-metadata";
-import type { PipelineContextValue } from "@/types/pipeline-context-value";
 import type { PipelinePreset } from "@/types/pipeline-preset";
 
 const PipelineContext = createContext<PipelineContextValue | null>(null);

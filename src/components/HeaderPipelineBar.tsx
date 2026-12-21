@@ -22,28 +22,11 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { PIPELINE_STAGES, PRESET_DEFINITIONS } from "@/constants/pipeline";
+import type { HeaderPipelineBarProps } from "@/interfaces/props/header-pipeline-bar-props";
 import { TRANSLATIONS } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { PipelinePreset } from "@/types/pipeline-preset";
 import type { PipelineStage } from "@/types/pipeline-stage";
-import type { StageProgressEvent } from "@/types/stage-progress-event";
-import type { ThemeMode } from "@/types/theme-mode";
-import type { UiLocale } from "@/types/ui-locale";
-
-interface HeaderPipelineBarProps {
-  preset: PipelinePreset;
-  onSelectPreset: (preset: PipelinePreset) => void;
-  themeMode: ThemeMode;
-  onToggleTheme: () => void;
-  uiLocale: UiLocale;
-  onToggleLocale: () => void;
-  isRunning: boolean;
-  isCancelling: boolean;
-  onCancelPipeline: () => void;
-  progress: StageProgressEvent | null;
-  completedStages: Set<PipelineStage>;
-  onOpenShortcuts: () => void;
-}
 
 const STAGE_ICONS: Record<
   PipelineStage,

@@ -1,0 +1,52 @@
+import type { Dispatch, MutableRefObject, SetStateAction } from "react";
+import type { ActivePipelineRun } from "@/interfaces/active-pipeline-run";
+import type { AnkiOptions } from "@/interfaces/anki-options";
+import type { AnkiStatus } from "@/interfaces/anki-status";
+import type { CanvasItem } from "@/interfaces/canvas-item";
+import type { ImageOptions } from "@/interfaces/image-options";
+import type { MarkdownOptions } from "@/interfaces/markdown-options";
+import type { MarkdownPdfResult } from "@/interfaces/markdown-pdf-result";
+import type { PdfMetadata } from "@/interfaces/pdf-metadata";
+import type { PipelineCallControl } from "@/interfaces/pipeline-call-control";
+import type { StageProgressEvent } from "@/interfaces/stage-progress-event";
+import type { StatusBanner } from "@/interfaces/status-banner";
+import type { CenterView } from "@/types/center-view";
+import type { PipelinePreset } from "@/types/pipeline-preset";
+import type { PipelineStage } from "@/types/pipeline-stage";
+
+export interface UsePipelineActionsDeps {
+  preset: PipelinePreset;
+  setPreset: Dispatch<SetStateAction<PipelinePreset>>;
+  centerView: CenterView;
+  setCenterView: Dispatch<SetStateAction<CenterView>>;
+  markdownText: string;
+  markdownOpts: MarkdownOptions;
+  imageOpts: ImageOptions;
+  ankiOpts: AnkiOptions;
+  ankiUrl: string;
+  ankiStatus: AnkiStatus;
+  pdfMeta: PdfMetadata | null;
+  setPdfMeta: Dispatch<SetStateAction<PdfMetadata | null>>;
+  pageRange: string;
+  setPageRange: Dispatch<SetStateAction<string>>;
+  lastPdfResult: MarkdownPdfResult | null;
+  setLastPdfResult: Dispatch<SetStateAction<MarkdownPdfResult | null>>;
+  items: CanvasItem[];
+  setItems: Dispatch<SetStateAction<CanvasItem[]>>;
+  setPendingSkeletonCount: Dispatch<SetStateAction<number>>;
+  setFocusedIndex: Dispatch<SetStateAction<number>>;
+  isRunning: boolean;
+  activeRunRef: MutableRefObject<ActivePipelineRun | null>;
+  beginPipelineRun: () => PipelineCallControl & {
+    runId: string;
+    signal: AbortSignal;
+  };
+  endPipelineRun: (runId: string) => void;
+  handlePipelineError: (err: unknown, signal?: AbortSignal) => void;
+  notify: (kind: StatusBanner["kind"], text: string) => void;
+  setProgress: (ev: StageProgressEvent | null) => void;
+  setCompletedStages: Dispatch<SetStateAction<Set<PipelineStage>>>;
+  markStageCompleted: (stage: PipelineStage) => void;
+  setStatusBanner: (banner: StatusBanner | null) => void;
+  onMissingImagesDetected: (missing: string[], pendingExport: boolean) => void;
+}

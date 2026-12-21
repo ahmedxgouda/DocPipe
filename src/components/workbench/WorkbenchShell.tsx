@@ -1,10 +1,7 @@
 import React, { useRef } from "react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { usePipeline } from "@/context/PipelineContext";
-
-interface WorkbenchShellProps {
-  children: React.ReactNode;
-}
+import type { WorkbenchShellProps } from "@/interfaces/props/workbench-shell-props";
 
 export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({ children }) => {
   const { setIsDraggingOver } = usePipeline();

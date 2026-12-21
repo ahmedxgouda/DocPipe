@@ -1,6 +1,6 @@
 import { marked } from "marked";
-import type { MarkdownLayoutMetrics } from "@/types/markdown-layout-metrics";
-import type { MarkdownOptions } from "@/types/markdown-options";
+import type { MarkdownLayoutMetrics } from "@/interfaces/markdown-layout-metrics";
+import type { MarkdownOptions } from "@/interfaces/markdown-options";
 import type { PageMargins } from "@/types/page-margins";
 import type { PageSize } from "@/types/page-size";
 import type { PdfTheme } from "@/types/pdf-theme";

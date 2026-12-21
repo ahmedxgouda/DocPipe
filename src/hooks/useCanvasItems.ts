@@ -1,4 +1,7 @@
-import { type MutableRefObject, useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import type { CanvasItem } from "@/interfaces/canvas-item";
+import type { UseCanvasItemsDeps } from "@/interfaces/hooks/use-canvas-items-deps";
+import type { PipelineCallControl } from "@/interfaces/pipeline-call-control";
 import { transformDataUrlLocally } from "@/lib/canvas-items";
 import {
   isPipelineCancelledError,
@@ -6,25 +9,7 @@ import {
   transformImage,
 } from "@/lib/tauri-api";
 import { isTauriRuntime } from "@/lib/utils";
-import type { ActivePipelineRun } from "@/types/active-pipeline-run";
-import type { CanvasItem } from "@/types/canvas-item";
 import type { ImageTransformOp } from "@/types/image-transform-op";
-import type { PipelineCallControl } from "@/types/pipeline-call-control";
-import type { StageProgressEvent } from "@/types/stage-progress-event";
-import type { StatusBanner } from "@/types/status-banner";
-
-interface UseCanvasItemsDeps {
-  activeRunRef: MutableRefObject<ActivePipelineRun | null>;
-  beginPipelineRun: () => PipelineCallControl & {
-    runId: string;
-    signal: AbortSignal;
-  };
-  endPipelineRun: (runId: string) => void;
-  handlePipelineError: (err: unknown, signal?: AbortSignal) => void;
-  notify: (kind: StatusBanner["kind"], text: string) => void;
-  setProgress: (ev: StageProgressEvent | null) => void;
-  setStatusBanner: (banner: StatusBanner | null) => void;
-}
 
 export function useCanvasItems({
   activeRunRef,

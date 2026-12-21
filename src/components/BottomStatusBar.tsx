@@ -9,27 +9,9 @@ import {
   Square,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import type { BottomStatusBarProps } from "@/interfaces/props/bottom-status-bar-props";
 import { TRANSLATIONS } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import type { AnkiStatus } from "@/types/anki-status";
-import type { PipelinePreset } from "@/types/pipeline-preset";
-import type { StatusBanner } from "@/types/status-banner";
-import type { UiLocale } from "@/types/ui-locale";
-
-interface BottomStatusBarProps {
-  preset: PipelinePreset;
-  uiLocale: UiLocale;
-  ankiStatus: AnkiStatus;
-  onRefreshAnki: () => void;
-  selectedCardCount: number;
-  estimatedMdPages: number;
-  isRunning: boolean;
-  isCancelling: boolean;
-  canRun: boolean;
-  statusBanner: StatusBanner | null;
-  onRunPrimaryAction: () => void;
-  onCancelPipeline: () => void;
-}
 
 export const BottomStatusBar: React.FC<BottomStatusBarProps> = ({
   preset,

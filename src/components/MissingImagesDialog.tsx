@@ -8,17 +8,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import type { MissingImagesDialogProps } from "@/interfaces/props/missing-images-dialog-props";
 import { TRANSLATIONS } from "@/lib/i18n";
-import type { UiLocale } from "@/types/ui-locale";
-
-interface MissingImagesDialogProps {
-  open: boolean;
-  uiLocale: UiLocale;
-  missingImages: string[];
-  onSelectFolder: () => void;
-  onContinueAnyway: () => void;
-  onOpenChange: (open: boolean) => void;
-}
 
 export const MissingImagesDialog: React.FC<MissingImagesDialogProps> = ({
   open,

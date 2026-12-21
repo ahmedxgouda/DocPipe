@@ -1,8 +1,8 @@
-import type { PdfThemeDefinition } from "@/types/pdf-theme-definition";
+import type { PdfThemeDefinition } from "@/interfaces/pdf-theme-definition";
+import type { PresetDefinition } from "@/interfaces/preset-definition";
+import type { UserPreferences } from "@/interfaces/user-preferences";
 import type { PipelinePreset } from "@/types/pipeline-preset";
 import type { PipelineStage } from "@/types/pipeline-stage";
-import type { PresetDefinition } from "@/types/preset-definition";
-import type { UserPreferences } from "@/types/user-preferences";
 
 export const PIPELINE_STAGES: PipelineStage[] = [
   "markdown",

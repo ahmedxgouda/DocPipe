@@ -1,19 +1,19 @@
+import type { CenterView } from "@/types/center-view";
+import type { ImageTransformOp } from "@/types/image-transform-op";
+import type { PipelinePreset } from "@/types/pipeline-preset";
+import type { PipelineStage } from "@/types/pipeline-stage";
+import type { ThemeMode } from "@/types/theme-mode";
+import type { UiLocale } from "@/types/ui-locale";
 import type { AnkiMetadata } from "./anki-metadata";
 import type { AnkiOptions } from "./anki-options";
 import type { AnkiStatus } from "./anki-status";
 import type { CanvasItem } from "./canvas-item";
-import type { CenterView } from "./center-view";
 import type { ImageOptions } from "./image-options";
-import type { ImageTransformOp } from "./image-transform-op";
 import type { MarkdownOptions } from "./markdown-options";
 import type { MarkdownPdfResult } from "./markdown-pdf-result";
 import type { PdfMetadata } from "./pdf-metadata";
-import type { PipelinePreset } from "./pipeline-preset";
-import type { PipelineStage } from "./pipeline-stage";
 import type { StageProgressEvent } from "./stage-progress-event";
 import type { StatusBanner } from "./status-banner";
-import type { ThemeMode } from "./theme-mode";
-import type { UiLocale } from "./ui-locale";
 
 export interface PipelineContextValue {
   // Preferences & UI appearance

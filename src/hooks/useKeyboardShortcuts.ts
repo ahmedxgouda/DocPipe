@@ -1,20 +1,5 @@
 import { useEffect } from "react";
-import type { CanvasItem } from "@/types/canvas-item";
-import type { PipelinePreset } from "@/types/pipeline-preset";
-
-interface UseKeyboardShortcutsOptions {
-  isRunning: boolean;
-  shortcutsOpen: boolean;
-  missingDialogOpen: boolean;
-  items: CanvasItem[];
-  focusedIndex: number;
-  onRunPrimaryAction: () => void;
-  onCancelPipeline: () => void;
-  onToggleShortcuts: () => void;
-  onSelectPreset: (preset: PipelinePreset) => void;
-  onToggleSelectItem: (id: string) => void;
-  onFocusIndex: (updater: number | ((prev: number) => number)) => void;
-}
+import type { UseKeyboardShortcutsOptions } from "@/interfaces/hooks/use-keyboard-shortcuts-options";
 
 export function useKeyboardShortcuts({
   isRunning,
