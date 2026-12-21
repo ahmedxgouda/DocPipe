@@ -4,7 +4,7 @@ use crate::image_ops::{
 };
 use crate::page_range::parse_page_range;
 use crate::types::{
-    ImageOptions, ImageReadyEvent, PageImage, PdfMetadata, PipelineError, PipelineStage, Result,
+    ImageOptions, ImageReadyEvent, PageImage, PipelineError, PipelineStage, Result,
     StageProgressEvent,
 };
 use hayro::hayro_interpret::InterpreterSettings;
@@ -15,57 +15,6 @@ use image::{DynamicImage, RgbaImage};
 use std::path::Path;
 use std::sync::Arc;
 use uuid::Uuid;
-
-/// Inspect a PDF file in 100% pure Rust using `hayro` (zero external `pdfinfo` CLI needed).
-pub fn inspect_pdf(pdf_path: &Path) -> Result<PdfMetadata> {
-    if !pdf_path.is_file() {
-        return Err(PipelineError::PdfRaster(format!(
-            "PDF file not found: {}",
-            pdf_path.display()
-        )));
-    }
-
-    let bytes = std::fs::read(pdf_path)?;
-    let file_size_bytes = bytes.len() as u64;
-    let file_name = pdf_path
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or("document.pdf")
-        .to_string();
-
-    let pdf = Pdf::new(Arc::new(bytes))
-        .map_err(|e| PipelineError::PdfRaster(format!("Failed to parse PDF: {e:?}")))?;
-
-    let page_count = (pdf.pages().len() as u32).max(1);
-    let title = pdf
-        .metadata()
-        .title
-        .as_deref()
-        .map(|b| String::from_utf8_lossy(b).trim().to_string())
-        .filter(|s| !s.is_empty());
-
-    let front_matter_pages = pdf
-        .metadata()
-        .keywords
-        .as_deref()
-        .and_then(|b| {
-            let text = String::from_utf8_lossy(b);
-            text.split(|c: char| c == ',' || c == ';' || c.is_whitespace())
-                .find_map(|tok| tok.trim().strip_prefix("docpipe-front-matter:"))
-                .and_then(|n| n.parse::<u32>().ok())
-        })
-        .map(|n| n.min(page_count.saturating_sub(1)))
-        .unwrap_or(0);
-
-    Ok(PdfMetadata {
-        path: pdf_path.to_string_lossy().to_string(),
-        file_name,
-        page_count,
-        file_size_bytes,
-        title,
-        front_matter_pages,
-    })
-}
 
 /// Rasterize selected pages of a PDF in 100% pure Rust via `hayro` + `image` (no `pdftoppm` CLI!),
 /// streaming progress and thumbnails after every page.
@@ -158,9 +107,9 @@ where
         });
 
         let page_index = (page_num - 1) as usize;
-        let page = pdf_pages.get(page_index).ok_or_else(|| {
-            PipelineError::PdfRaster(format!("Page {page_num} out of bounds"))
-        })?;
+        let page = pdf_pages
+            .get(page_index)
+            .ok_or_else(|| PipelineError::PdfRaster(format!("Page {page_num} out of bounds")))?;
 
         let pixmap = hayro::render(
             page,
@@ -183,8 +132,7 @@ where
         let final_path = output_dir.join(&final_name);
 
         let (width, height, size_bytes) = save_processed_image(&decoded, &final_path, opts)?;
-        let thumbnail_data_url =
-            encode_thumbnail_data_url(&decoded, DEFAULT_THUMBNAIL_MAX_DIM)?;
+        let thumbnail_data_url = encode_thumbnail_data_url(&decoded, DEFAULT_THUMBNAIL_MAX_DIM)?;
         cancel.check()?;
 
         let page_img = PageImage {
@@ -222,55 +170,4 @@ where
     });
 
     Ok(results)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::markdown::render_markdown_to_pdf;
-    use crate::types::{MarkdownOptions, PdfTheme};
-
-    #[test]
-    fn cancels_pdf_rasterization_mid_loop() {
-        let dir = tempfile::tempdir().unwrap();
-        let pdf_path = dir.path().join("multi.pdf");
-        let md = "# Test\n\n## Page One\n\nFirst section.\n\n## Page Two\n\nSecond section.\n\n## Page Three\n\nThird section.\n";
-        let rendered = render_markdown_to_pdf(
-            md,
-            &MarkdownOptions {
-                title: "Multi".to_string(),
-                theme: PdfTheme::ArabicBook,
-                include_cover: true,
-                include_toc: false,
-                rtl: false,
-                ..Default::default()
-            },
-            &pdf_path,
-        )
-        .unwrap();
-        assert!(rendered.page_count >= 3);
-
-        let out_dir = dir.path().join("pages");
-        let cancel = CancelToken::new();
-        let cancel_after_first = cancel.clone();
-        let mut emitted = 0usize;
-
-        let res = rasterize_pdf_streaming_with_cancel(
-            &pdf_path,
-            &out_dir,
-            "",
-            &ImageOptions {
-                dpi: 96,
-                ..Default::default()
-            },
-            &cancel,
-            |_| {},
-            |_| {
-                emitted += 1;
-                cancel_after_first.cancel();
-            },
-        );
-        assert!(matches!(res, Err(PipelineError::Cancelled)));
-        assert_eq!(emitted, 1, "should stop immediately after first page when cancelled");
-    }
 }

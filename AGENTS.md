@@ -47,24 +47,24 @@ All core document processing is **100% pure Rust** inside `docpipe-core` with **
 - `src-tauri/` — Tauri v2 desktop shell:
   - `src-tauri/tauri.conf.json` — Tauri v2 app metadata, window settings, and cross-platform bundle targets & icons (`.png`, `.icns`, `.ico`).
   - `src-tauri/src/lib.rs` — Tauri builder, `PipelineCancelState` registration, and command registration (`tauri::generate_handler!`).
-  - `src-tauri/src/commands.rs` — Async Tauri IPC commands (`cancel_pipeline`, `export_markdown_to_pdf`, `measure_markdown_layout`, `rasterize_pdf_pages`, `inspect_pdf_file`, `import_image_files`, `transform_image`, Anki commands, preferences), `PipelineCancelState` / `run_blocking_cancellable`, and streaming `pipeline://stage-progress` / `pipeline://image-ready` events.
+  - `src-tauri/src/commands/` — Modular async Tauri IPC commands split by domain:
+    - `cancel_state.rs` — `PipelineCancelState`, `run_blocking_cancellable`, `cancel_pipeline`, session dir helpers, and `pipeline://stage-progress` / `pipeline://image-ready` constants.
+    - `markdown.rs` — `read_text_file`, `render_markdown_preview`, `check_missing_markdown_images`, `measure_markdown_layout`, and `export_markdown_to_pdf` (with smooth phase progress ticker).
+    - `pdf.rs` — `inspect_pdf_file` and `rasterize_pdf_pages`.
+    - `images.rs` — `import_image_files` and `transform_image`.
+    - `anki.rs` — `check_anki_connection`, `get_anki_metadata`, `create_anki_deck`, `push_cards_to_anki`, and `export_cards_to_apkg`.
+    - `preferences.rs` — `load_user_preferences` and `save_user_preferences`.
 - `src-tauri/crates/docpipe-core/` — Pure-Rust core engine:
   - `src/cancel.rs` — Cooperative `CancelToken` (`AtomicBool` + `tokio::sync::watch`) shared across sync and async stages.
   - `src/themes/` — Modular PDF theme system (`spec.rs` with `ThemeSpec`/`ThemeColors`/`ThemeTypography`/`ThemeLayout`, one file per theme: `arabic_book.rs`, `arabic_book_dark.rs`, `academic_clean.rs`, `minimal_dark.rs`, `compact_study_sheet.rs`, and `resolve_theme` registry in `mod.rs`).
-  - `src/typst_engine/` — Embedded **Typst 0.15.1** + `typst-pdf` Markdown→PDF compiler split by responsibility:
-    - `mod.rs` — Public PDF rendering & cancellation API (`render_markdown_to_pdf_typst*`) and `measure_markdown_layout` re-export.
-    - `world.rs` — Bundled fonts (`assets/fonts/`), `DocPipeWorld`, and `compile_typst_to_paged`.
-    - `template.rs` — Theme-driven Typst preamble, cover page, TOC page, and `#dp_list` guides (`build_typst_document`).
-    - `markdown_converter.rs` — Markdown + Obsidian callouts/wikilinks/images/tables conversion to Typst body markup.
-    - `markup.rs` — Scale/point helpers, Typst escaping, inline Obsidian formatting, and image emission.
-    - `layout.rs` — Exact front-matter & TOC heading page detection (`measure_markdown_layout`).
-    - `tests.rs` — Unit tests for theme registry, nested lists, layout measurement, and multi-page TOC exclusion.
-  - `src/markdown.rs` — Obsidian preprocessing (frontmatter, comments, callouts, `> [!quran]`, wikilinks, highlights, `VaultImageResolver`) and backend HTML preview generator.
-  - `src/pdf.rs` — Pure-Rust PDF inspection & cancellable streaming rasterization via **hayro**.
-  - `src/image_ops.rs` — Resize, rotate, whitespace auto-crop, PNG/WebP encoding, thumbnails.
+  - `src/typst_engine/` — Embedded **Typst 0.15.1** + `typst-pdf` Markdown→PDF compiler (`mod.rs`, `world.rs`, `template.rs`, `markdown_converter.rs`, `markup.rs`, `layout.rs`, `tests.rs`).
+  - `src/markdown/` — Obsidian & HTML preview pipeline (`obsidian.rs`, `image_resolver.rs`, `toc.rs`, `theme_css.rs` driven by `themes::resolve_theme`, `html_compiler.rs`, `mod.rs`, `tests.rs`).
+  - `src/pdf/` — Pure-Rust PDF inspection (`inspect.rs`) & cancellable streaming rasterization via **hayro** (`rasterize.rs`, `tests.rs`).
+  - `src/image_ops/` — Thumbnail & processed image encoding/loading (`encode.rs`) and rotation/whitespace auto-crop transforms (`transform.rs`).
   - `src/page_range.rs` — Page range parser (`"1-5, 8"`, blank = all) and natural filename sorting.
-  - `src/anki_connect.rs` & `src/apkg.rs` — Cancellable AnkiConnect v6 HTTP client (SHA-1 media deduplication) and offline `.apkg` SQLite+ZIP exporter with partial-file cleanup.
-  - `src/types.rs` — Shared serde models (`#[serde(rename_all = "camelCase")]`) and `PipelineError` (including `Cancelled`).
+  - `src/anki_connect/` — Cancellable AnkiConnect v6 HTTP client (`client.rs`), batch/fallback card push (`push.rs`), and SHA-1 content-addressed media + field builder (`note_builder.rs`).
+  - `src/apkg/` — Offline `.apkg` exporter split into SQLite schema/JSON metadata (`schema.rs`), `collection.anki2` builder (`database.rs`), and cancellable ZIP packager with partial-file cleanup (`archive.rs`, `tests.rs`).
+  - `src/types/` — Shared serde models (`#[serde(rename_all = "camelCase")]`) split by domain (`error.rs`, `pipeline.rs`, `markdown.rs`, `image.rs`, `anki.rs`, re-exported from `mod.rs`).
 
 ---
 
@@ -94,12 +94,12 @@ cargo check --manifest-path src-tauri/Cargo.toml
 ### 1. Keep PDF and Preview Styling in Sync
 There are three places where document themes and typography are styled:
 1. `src-tauri/crates/docpipe-core/src/themes/` & `src-tauri/crates/docpipe-core/src/typst_engine/template.rs` — Actual exported PDF themes & Typst layout (add a new PDF theme by creating `src/themes/<theme>.rs` with `pub const THEME: ThemeSpec` and registering it in `src/themes/mod.rs`).
-2. `src-tauri/crates/docpipe-core/src/markdown.rs` — Backend HTML preview CSS.
+2. `src-tauri/crates/docpipe-core/src/markdown/theme_css.rs` — Backend HTML preview CSS (reads directly from `themes::resolve_theme`).
 3. `src/lib/markdown-preview.ts` — Live iframe preview CSS.
 
 When updating themes, spacing, callouts, or list styles:
 - Update all three consistently across all 5 themes (`ArabicBook`, `ArabicBookDark`, `AcademicClean`, `MinimalDark`, `CompactStudySheet`).
-- Scope HTML list CSS under `.content ...` (`markdown.rs`) and `.page-sheet ...` (`markdown-preview.ts`) so `.toc-list` is never styled as a body bullet list.
+- Scope HTML list CSS under `.content ...` (`markdown/theme_css.rs`) and `.page-sheet ...` (`markdown-preview.ts`) so `.toc-list` is never styled as a body bullet list.
 - For PDF layout changes (especially Arabic RTL, nested bullets, or page breaks), you can rasterize rendered test PDFs to PNG via `docpipe_core::pdf::rasterize_pdf_streaming` (`hayro`) to visually inspect the exact output.
 
 ### 2. Accurate Front-Matter & TOC Page Detection
@@ -125,6 +125,6 @@ Follow the workspace skill [`.agents/skills/frontend-architecture/SKILL.md`](.ag
 - `tsconfig.json` enforces `strict`, `noUnusedLocals`, and `noUnusedParameters`.
 - Avoid triggering full iframe preview re-renders on every keystroke in sidebar metadata inputs: `LeftSidebar.tsx` buffers `title` and `description` locally and commits on `onBlur` (or `Enter`).
 - Long-running Rust commands should accept `run_id: Option<String>`, register a per-run `CancelToken` in `PipelineCancelState`, run blocking work via `run_blocking_cancellable` (or `tokio::select!` for async I/O), guard emitted `StageProgressEvent` / `ImageReadyEvent` callbacks with `!token.is_cancelled()`, and clean up any partial output files on `PipelineError::Cancelled`.
-- Keep `src-tauri/crates/docpipe-core/src/types.rs` and the corresponding models in `src/types/` and `src/interfaces/` strictly aligned (`#[serde(rename_all = "camelCase")]`).
+- Keep `src-tauri/crates/docpipe-core/src/types/` and the corresponding models in `src/types/` and `src/interfaces/` strictly aligned (`#[serde(rename_all = "camelCase")]`).
 - Do not introduce external runtime CLI dependencies (keep everything embedded in Rust).
 - Pin all GitHub Actions in `.github/workflows/` to full 40-character commit SHAs with `# vX.Y.Z` version comments so Dependabot can track and update them cleanly.

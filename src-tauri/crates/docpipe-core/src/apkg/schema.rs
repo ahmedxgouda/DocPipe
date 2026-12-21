@@ -1,0 +1,243 @@
+use crate::types::AnkiOptions;
+use serde_json::{json, Value};
+
+pub(super) const ANKI2_SCHEMA: &str = r#"
+CREATE TABLE col (
+    id integer primary key,
+    crt integer not null,
+    mod integer not null,
+    scm integer not null,
+    ver integer not null,
+    dty integer not null,
+    usn integer not null,
+    ls integer not null,
+    conf text not null,
+    models text not null,
+    decks text not null,
+    dconf text not null,
+    tags text not null
+);
+CREATE TABLE notes (
+    id integer primary key,
+    guid text not null,
+    mid integer not null,
+    mod integer not null,
+    usn integer not null,
+    tags text not null,
+    flds text not null,
+    sfld integer not null,
+    csum integer not null,
+    flags integer not null,
+    data text not null
+);
+CREATE TABLE cards (
+    id integer primary key,
+    nid integer not null,
+    did integer not null,
+    ord integer not null,
+    mod integer not null,
+    usn integer not null,
+    type integer not null,
+    queue integer not null,
+    due integer not null,
+    ivl integer not null,
+    factor integer not null,
+    reps integer not null,
+    lapses integer not null,
+    left integer not null,
+    odue integer not null,
+    odid integer not null,
+    flags integer not null,
+    data text not null
+);
+CREATE TABLE revlog (
+    id integer primary key,
+    cid integer not null,
+    usn integer not null,
+    ease integer not null,
+    ivl integer not null,
+    lastIvl integer not null,
+    factor integer not null,
+    time integer not null,
+    type integer not null
+);
+CREATE TABLE graves (
+    usn integer not null,
+    oid integer not null,
+    type integer not null
+);
+CREATE INDEX ix_notes_usn on notes (usn);
+CREATE INDEX ix_cards_usn on cards (usn);
+CREATE INDEX ix_revlog_usn on revlog (usn);
+CREATE INDEX ix_cards_nid on cards (nid);
+CREATE INDEX ix_cards_sched on cards (did, queue, due);
+CREATE INDEX ix_revlog_cid on revlog (cid);
+CREATE INDEX ix_notes_csum on notes (csum);
+"#;
+
+pub(super) fn collect_field_names(opts: &AnkiOptions) -> Vec<String> {
+    let mut field_names = vec![opts.field_mapping.image_field.clone()];
+    if !field_names.contains(&opts.field_mapping.prompt_field) {
+        field_names.push(opts.field_mapping.prompt_field.clone());
+    }
+    if let Some(ref extra) = opts.field_mapping.extra_field {
+        if !extra.is_empty() && !field_names.contains(extra) {
+            field_names.push(extra.clone());
+        }
+    }
+    if field_names.len() < 2 {
+        field_names.push("Back".to_string());
+    }
+    field_names
+}
+
+pub(super) fn build_models_json(
+    opts: &AnkiOptions,
+    field_names: &[String],
+    deck_id: i64,
+    model_id: i64,
+    now_secs: i64,
+) -> Value {
+    let flds_json: Vec<Value> = field_names
+        .iter()
+        .enumerate()
+        .map(|(ord, name)| {
+            json!({
+                "name": name,
+                "ord": ord,
+                "sticky": false,
+                "rtl": false,
+                "font": "Inter",
+                "size": 20,
+                "media": []
+            })
+        })
+        .collect();
+
+    let qfmt = format!("{{{{{}}}}}", field_names[0]);
+    let afmt = format!(
+        "{{{{FrontSide}}}}<hr id=answer>{{{{{}}}}}",
+        field_names[1]
+    );
+
+    json!({
+        model_id.to_string(): {
+            "id": model_id,
+            "name": opts.model_name,
+            "type": 0,
+            "mod": now_secs,
+            "usn": -1,
+            "sortf": 0,
+            "did": deck_id,
+            "tmpls": [{
+                "name": "Card 1",
+                "ord": 0,
+                "qfmt": qfmt,
+                "afmt": afmt,
+                "bqfmt": "",
+                "bafmt": "",
+                "did": null
+            }],
+            "flds": flds_json,
+            "css": ".card { font-family: Inter, sans-serif; font-size: 18px; text-align: center; color: #1f2937; background-color: #ffffff; } img { max-width: 100%; height: auto; border-radius: 6px; }",
+            "latexPre": "",
+            "latexPost": "",
+            "latexsvg": false,
+            "req": [[0, "all", [0]]]
+        }
+    })
+}
+
+pub(super) fn build_decks_json(deck_name: &str, deck_id: i64, now_secs: i64) -> Value {
+    json!({
+        "1": {
+            "id": 1,
+            "mod": now_secs,
+            "name": "Default",
+            "usn": 0,
+            "lrnToday": [0, 0],
+            "revToday": [0, 0],
+            "newToday": [0, 0],
+            "timeToday": [0, 0],
+            "collapsed": false,
+            "desc": "",
+            "dyn": 0,
+            "conf": 1,
+            "extendNew": 10,
+            "extendRev": 50
+        },
+        deck_id.to_string(): {
+            "id": deck_id,
+            "mod": now_secs,
+            "name": deck_name,
+            "usn": -1,
+            "lrnToday": [0, 0],
+            "revToday": [0, 0],
+            "newToday": [0, 0],
+            "timeToday": [0, 0],
+            "collapsed": false,
+            "desc": "Generated by DocPipe",
+            "dyn": 0,
+            "conf": 1,
+            "extendNew": 10,
+            "extendRev": 50
+        }
+    })
+}
+
+pub(super) fn build_conf_json(deck_id: i64, model_id: i64) -> Value {
+    json!({
+        "nextPos": 1,
+        "estTimes": true,
+        "activeDecks": [deck_id],
+        "sortType": "noteFld",
+        "timeLim": 0,
+        "sortBackwards": false,
+        "addToCur": true,
+        "curDeck": deck_id,
+        "newBury": true,
+        "newSpread": 0,
+        "dueCounts": true,
+        "curModel": model_id.to_string(),
+        "collapseTime": 1200
+    })
+}
+
+pub(super) fn build_dconf_json() -> Value {
+    json!({
+        "1": {
+            "id": 1,
+            "mod": 0,
+            "name": "Default",
+            "usn": 0,
+            "maxTaken": 60,
+            "autoplay": true,
+            "timer": 0,
+            "replayq": true,
+            "new": {
+                "bury": true,
+                "delays": [1, 10],
+                "initialFactor": 2500,
+                "ints": [1, 4, 7],
+                "order": 1,
+                "perDay": 20
+            },
+            "rev": {
+                "bury": true,
+                "ease4": 1.3,
+                "fuzz": 0.05,
+                "ivlFct": 1,
+                "maxIvl": 36500,
+                "minSpace": 1,
+                "perDay": 200
+            },
+            "lapse": {
+                "delays": [10],
+                "leechAction": 0,
+                "leechFails": 8,
+                "minInt": 1,
+                "mult": 0
+            }
+        }
+    })
+}

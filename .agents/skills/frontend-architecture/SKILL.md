@@ -89,7 +89,7 @@ src/
   canvas transforms) in `src/lib/`.
 
 ### 6. Rust Serde Alignment
-- For any interface or type mirroring `src-tauri/crates/docpipe-core/src/types.rs`,
+- For any interface or type mirroring `src-tauri/crates/docpipe-core/src/types/`,
   keep field names strictly aligned with `#[serde(rename_all = "camelCase")]`.
 
 ## Verification Checklist
