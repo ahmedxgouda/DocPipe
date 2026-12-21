@@ -1,0 +1,47 @@
+use super::spec::{ThemeColors, ThemeLayout, ThemeSpec, ThemeTypography};
+
+pub const THEME: ThemeSpec = ThemeSpec {
+    id: "compact-study-sheet",
+    colors: ThemeColors {
+        paper_bg: "#ffffff",
+        text_col: "#111827",
+        heading_col: "#312e81",
+        subheading_col: "#1f2937",
+        accent: "#4f46e5",
+        muted: "#64748b",
+        cover_bg: "#1e293b",
+        cover_border: "#6366f1",
+        cover_title: "#f8fafc",
+        cover_desc: "#cbd5e1",
+        mark_bg: "#fef08a",
+        mark_fg: "#111827",
+        code_bg: "#f9fafb",
+        code_border: "#e5e7eb",
+        code_fg: "#111827",
+        quote_bg: "#f8fafc",
+        quote_border: "#4f46e5",
+        table_hdr_bg: "#f3f4f6",
+        table_border: "#d1d5db",
+        quran_bg: "#fbf6e6",
+        quran_border: "#d4af37",
+        quran_hdr: "#123a2c",
+        quran_text: "#262626",
+        bullet_1: "#4f46e5",
+        bullet_2: "#0ea5e9",
+        bullet_3: "#10b981",
+        bullet_4: "#64748b",
+        list_guide: "#cbd5e1",
+        strong_col: "#0f172a",
+    },
+    typography: ThemeTypography {
+        body_base_pt: 9.2,
+        par_spacing: "0.65em",
+        ..ThemeTypography::LATIN
+    },
+    layout: ThemeLayout {
+        is_dark: false,
+        is_rtl_default: false,
+        page_break_on_h2: false,
+        margin_override: Some(("11mm", "11mm")),
+    },
+};

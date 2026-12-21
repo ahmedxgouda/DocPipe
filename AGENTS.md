@@ -50,7 +50,15 @@ All core document processing is **100% pure Rust** inside `docpipe-core` with **
   - `src-tauri/src/commands.rs` — Async Tauri IPC commands (`cancel_pipeline`, `export_markdown_to_pdf`, `measure_markdown_layout`, `rasterize_pdf_pages`, `inspect_pdf_file`, `import_image_files`, `transform_image`, Anki commands, preferences), `PipelineCancelState` / `run_blocking_cancellable`, and streaming `pipeline://stage-progress` / `pipeline://image-ready` events.
 - `src-tauri/crates/docpipe-core/` — Pure-Rust core engine:
   - `src/cancel.rs` — Cooperative `CancelToken` (`AtomicBool` + `tokio::sync::watch`) shared across sync and async stages.
-  - `src/typst_engine.rs` — Embedded **Typst 0.15.1** + `typst-pdf` Markdown→PDF compiler, bundled fonts (`assets/fonts/`), 5 themes, nested list guides (`#dp_list`), cover/TOC pages, cancellation checkpoints, and `measure_markdown_layout`.
+  - `src/themes/` — Modular PDF theme system (`spec.rs` with `ThemeSpec`/`ThemeColors`/`ThemeTypography`/`ThemeLayout`, one file per theme: `arabic_book.rs`, `arabic_book_dark.rs`, `academic_clean.rs`, `minimal_dark.rs`, `compact_study_sheet.rs`, and `resolve_theme` registry in `mod.rs`).
+  - `src/typst_engine/` — Embedded **Typst 0.15.1** + `typst-pdf` Markdown→PDF compiler split by responsibility:
+    - `mod.rs` — Public PDF rendering & cancellation API (`render_markdown_to_pdf_typst*`) and `measure_markdown_layout` re-export.
+    - `world.rs` — Bundled fonts (`assets/fonts/`), `DocPipeWorld`, and `compile_typst_to_paged`.
+    - `template.rs` — Theme-driven Typst preamble, cover page, TOC page, and `#dp_list` guides (`build_typst_document`).
+    - `markdown_converter.rs` — Markdown + Obsidian callouts/wikilinks/images/tables conversion to Typst body markup.
+    - `markup.rs` — Scale/point helpers, Typst escaping, inline Obsidian formatting, and image emission.
+    - `layout.rs` — Exact front-matter & TOC heading page detection (`measure_markdown_layout`).
+    - `tests.rs` — Unit tests for theme registry, nested lists, layout measurement, and multi-page TOC exclusion.
   - `src/markdown.rs` — Obsidian preprocessing (frontmatter, comments, callouts, `> [!quran]`, wikilinks, highlights, `VaultImageResolver`) and backend HTML preview generator.
   - `src/pdf.rs` — Pure-Rust PDF inspection & cancellable streaming rasterization via **hayro**.
   - `src/image_ops.rs` — Resize, rotate, whitespace auto-crop, PNG/WebP encoding, thumbnails.
@@ -85,7 +93,7 @@ cargo check --manifest-path src-tauri/Cargo.toml
 
 ### 1. Keep PDF and Preview Styling in Sync
 There are three places where document themes and typography are styled:
-1. `src-tauri/crates/docpipe-core/src/typst_engine.rs` — Actual exported PDF (Typst).
+1. `src-tauri/crates/docpipe-core/src/themes/` & `src-tauri/crates/docpipe-core/src/typst_engine/template.rs` — Actual exported PDF themes & Typst layout (add a new PDF theme by creating `src/themes/<theme>.rs` with `pub const THEME: ThemeSpec` and registering it in `src/themes/mod.rs`).
 2. `src-tauri/crates/docpipe-core/src/markdown.rs` — Backend HTML preview CSS.
 3. `src/lib/markdown-preview.ts` — Live iframe preview CSS.
 

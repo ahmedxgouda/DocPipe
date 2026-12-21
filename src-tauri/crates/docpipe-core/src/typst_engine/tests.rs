@@ -1,0 +1,308 @@
+use super::template::build_typst_document;
+use super::{measure_markdown_layout, render_markdown_to_pdf_typst};
+use crate::themes::{resolve_theme, ALL_THEMES};
+use crate::types::{MarkdownOptions, PageMargins, PageSize, PdfTheme};
+
+#[test]
+fn theme_registry_resolves_all_builtin_themes_consistently() {
+    let variants = [
+        (PdfTheme::ArabicBook, "arabic-book", false, true, true),
+        (PdfTheme::ArabicBookDark, "arabic-book-dark", true, true, true),
+        (PdfTheme::AcademicClean, "academic-clean", false, false, false),
+        (PdfTheme::MinimalDark, "minimal-dark", true, false, false),
+        (
+            PdfTheme::CompactStudySheet,
+            "compact-study-sheet",
+            false,
+            false,
+            false,
+        ),
+    ];
+
+    assert_eq!(ALL_THEMES.len(), variants.len());
+    for (variant, expected_id, is_dark, is_rtl_default, page_break_on_h2) in variants {
+        let spec = resolve_theme(variant);
+        assert_eq!(spec.id, expected_id);
+        assert_eq!(spec.layout.is_dark, is_dark);
+        assert_eq!(spec.layout.is_rtl_default, is_rtl_default);
+        assert_eq!(spec.layout.page_break_on_h2, page_break_on_h2);
+    }
+
+    assert_eq!(
+        resolve_theme(PdfTheme::CompactStudySheet).resolve_margins(PageMargins::Wide),
+        ("11mm", "11mm")
+    );
+    assert_eq!(
+        resolve_theme(PdfTheme::AcademicClean).resolve_margins(PageMargins::Wide),
+        ("22mm", "24mm")
+    );
+}
+
+#[test]
+fn renders_nested_lists_with_guide_lines_across_themes_and_directions() {
+    let dir = tempfile::tempdir().unwrap();
+
+    let en_md = r#"## Nested Bullets
+
+- Level 1 item with a longer sentence that wraps cleanly across multiple lines to verify that wrapped text stays aligned and never collides with the vertical shadow line of nested levels.
+  - Level 2 child A
+    - Level 3 grandchild A1
+      - Level 4 great-grandchild A1a
+      - Level 4 great-grandchild A1b
+    - Level 3 grandchild A2
+  - Level 2 child B with wrapped text that also spans more than one line inside a nested level to check spacing and guide continuity.
+- Level 1 item 2 (ordered children)
+  1. Ordered step one
+     - Bullet inside ordered step
+       - Deep nested bullet
+  2. Ordered step two
+- Level 1 task items
+  - [x] Completed task
+  - [ ] Pending task
+- Level 1 many ordered items
+  1. Item 1
+  2. Item 2
+  3. Item 3
+  4. Item 4
+  5. Item 5
+  6. Item 6
+  7. Item 7
+  8. Item 8
+  9. Item 9
+  10. Item 10
+      - Sub-bullet under double-digit ordered item
+"#;
+
+    let ar_md = r#"## القوائم المتداخلة
+
+- عنصر من المستوى الأول بنص طويل نسبياً يلتف على أكثر من سطر للتحقق من عدم تداخل النص الملتف مع خط التظليل العمودي للمستويات الفرعية.
+  - عنصر فرعي من المستوى الثاني (أ)
+    - عنصر فرعي من المستوى الثالث (أ-١)
+      - عنصر فرعي من المستوى الرابع
+      - عنصر فرعي آخر من المستوى الرابع
+    - عنصر فرعي من المستوى الثالث (أ-٢)
+  - عنصر فرعي من المستوى الثاني (ب) بنص طويل يلتف على سطرين للتأكد من وضوح المسافة البادئة واستمرارية الخط.
+- عنصر من المستوى الأول يحتوي على قائمة مرقمة
+  1. الخطوة الأولى
+     - نقطة داخل قائمة مرقمة
+       - نقطة متداخلة أعمق
+  2. الخطوة الثانية
+"#;
+
+    let built_en = build_typst_document(
+        en_md,
+        &MarkdownOptions {
+            title: "Nested List Test".to_string(),
+            theme: PdfTheme::AcademicClean,
+            page_size: PageSize::A5,
+            include_cover: false,
+            include_toc: false,
+            rtl: false,
+            ..Default::default()
+        },
+        true,
+    );
+    assert!(built_en.source.contains("#dp_list(0)["));
+    assert!(built_en.source.contains("#dp_list(1)["));
+    assert!(built_en.source.contains("#dp_list(2)["));
+    assert!(built_en.source.contains("#dp_list(3)["));
+
+    let cases = [
+        ("en_academic_clean.pdf", en_md, PdfTheme::AcademicClean, false),
+        ("en_minimal_dark.pdf", en_md, PdfTheme::MinimalDark, false),
+        ("en_compact.pdf", en_md, PdfTheme::CompactStudySheet, false),
+        ("ar_book.pdf", ar_md, PdfTheme::ArabicBook, true),
+        ("ar_book_dark.pdf", ar_md, PdfTheme::ArabicBookDark, true),
+    ];
+
+    // Also verify multi-page list breaking preserves guide lines across pages
+    let mut long_md = String::from("## Long Nested List\n\n");
+    for i in 1..=22 {
+        long_md.push_str(&format!(
+            "- Parent item {i}\n  - Child item {i}.1\n    - Grandchild item {i}.1.1\n"
+        ));
+    }
+    let long_pdf = dir.path().join("en_multipage.pdf");
+    let long_res = render_markdown_to_pdf_typst(
+        &long_md,
+        &MarkdownOptions {
+            title: "Multi-page List".to_string(),
+            theme: PdfTheme::AcademicClean,
+            page_size: PageSize::A5,
+            include_cover: false,
+            include_toc: false,
+            rtl: false,
+            ..Default::default()
+        },
+        &long_pdf,
+        String::new(),
+    )
+    .unwrap();
+    assert!(
+        long_res.page_count >= 2,
+        "expected long list to break across pages"
+    );
+
+    for (fname, md, theme, rtl) in cases {
+        let out_pdf = dir.path().join(fname);
+        let res = render_markdown_to_pdf_typst(
+            md,
+            &MarkdownOptions {
+                title: fname.to_string(),
+                theme,
+                page_size: PageSize::A5,
+                include_cover: false,
+                include_toc: false,
+                rtl,
+                ..Default::default()
+            },
+            &out_pdf,
+            String::new(),
+        )
+        .unwrap_or_else(|e| panic!("failed rendering {fname}: {e}"));
+        assert!(res.page_count >= 1);
+        assert!(std::fs::metadata(&out_pdf).unwrap().len() > 1024);
+    }
+}
+
+#[test]
+fn measures_exact_page_count_and_toc_heading_pages() {
+    let dir = tempfile::tempdir().unwrap();
+
+    // Empty markdown yields 0 pages
+    let empty = measure_markdown_layout("   \n  ", &MarkdownOptions::default()).unwrap();
+    assert_eq!(empty.page_count, 0);
+    assert!(empty.toc_pages.is_empty());
+
+    // Document with 2 headings on the same page, then a new chapter on a later page
+    let md = r#"# Book Title
+
+## Chapter 1
+
+Short intro paragraph.
+
+### Section 1.1
+
+Another short paragraph on the exact same page as Chapter 1.
+
+## Chapter 2
+
+Second chapter content (starts a new page in ArabicBook theme).
+"#;
+
+    let opts_with_fm = MarkdownOptions {
+        title: "Book Title".to_string(),
+        theme: PdfTheme::ArabicBook,
+        page_size: PageSize::A5,
+        include_cover: true,
+        include_toc: true,
+        rtl: true,
+        ..Default::default()
+    };
+
+    let metrics = measure_markdown_layout(md, &opts_with_fm).unwrap();
+    let pdf_path = dir.path().join("measured.pdf");
+    let rendered =
+        render_markdown_to_pdf_typst(md, &opts_with_fm, &pdf_path, String::new()).unwrap();
+
+    assert_eq!(metrics.page_count, rendered.page_count);
+    assert_eq!(metrics.front_matter_pages, rendered.front_matter_pages);
+    // 3 TOC headings: Chapter 1 (p.3), Section 1.1 (same page p.3!), Chapter 2 (p.4)
+    assert_eq!(metrics.toc_pages.len(), 3);
+    assert_eq!(metrics.toc_pages[0], rendered.body_start_page);
+    assert_eq!(
+        metrics.toc_pages[1], metrics.toc_pages[0],
+        "two short headings on the same page must share the same page number, got {:?}",
+        metrics.toc_pages
+    );
+    assert!(
+        metrics.toc_pages[2] > metrics.toc_pages[1],
+        "Chapter 2 should appear on a later page, got {:?}",
+        metrics.toc_pages
+    );
+
+    // Without Cover & TOC, page_count and every TOC heading page shift down by front_matter_pages
+    let opts_no_fm = MarkdownOptions {
+        include_cover: false,
+        include_toc: false,
+        ..opts_with_fm
+    };
+    let metrics_no_fm = measure_markdown_layout(md, &opts_no_fm).unwrap();
+    assert_eq!(metrics_no_fm.front_matter_pages, 0);
+    assert_eq!(
+        metrics_no_fm.page_count + metrics.front_matter_pages,
+        metrics.page_count
+    );
+    assert_eq!(metrics_no_fm.toc_pages[0], 1);
+    assert_eq!(metrics_no_fm.toc_pages[1], 1);
+    assert!(metrics_no_fm.toc_pages[2] >= 2);
+}
+
+#[test]
+fn excludes_full_multipage_toc_and_persists_front_matter_metadata() {
+    let dir = tempfile::tempdir().unwrap();
+
+    // Generate 45 headings so the A5 Table of Contents spans multiple pages (>= 2 TOC pages)
+    let mut md = String::from("# Comprehensive Study Book\n\n");
+    for i in 1..=45 {
+        md.push_str(&format!(
+            "### Topic {i}: Detailed Study Concept Heading\n\nSummary text for topic {i}.\n\n"
+        ));
+    }
+
+    // 1. Cover + Multi-page TOC
+    let opts_cover_toc = MarkdownOptions {
+        title: "Comprehensive Study Book".to_string(),
+        theme: PdfTheme::AcademicClean,
+        page_size: PageSize::A5,
+        include_cover: true,
+        include_toc: true,
+        rtl: false,
+        ..Default::default()
+    };
+    let pdf_path = dir.path().join("multipage_toc.pdf");
+    let rendered =
+        render_markdown_to_pdf_typst(&md, &opts_cover_toc, &pdf_path, String::new()).unwrap();
+    let metrics = measure_markdown_layout(&md, &opts_cover_toc).unwrap();
+
+    assert!(
+        rendered.front_matter_pages >= 3,
+        "expected Cover (1) + multi-page TOC (>=2) >= 3 front-matter pages, got {}",
+        rendered.front_matter_pages
+    );
+    assert_eq!(rendered.front_matter_pages, metrics.front_matter_pages);
+    assert_eq!(rendered.body_start_page, rendered.front_matter_pages + 1);
+    assert_eq!(
+        rendered.body_start_page, metrics.toc_pages[0],
+        "body_start_page must match exact first body heading page"
+    );
+
+    // Re-inspecting the exported PDF must recover the exact front-matter count for PDF-to-Anki
+    let inspected = crate::pdf::inspect_pdf(&pdf_path).unwrap();
+    assert_eq!(inspected.page_count, rendered.page_count);
+    assert_eq!(inspected.front_matter_pages, rendered.front_matter_pages);
+
+    // 2. Multi-page TOC WITHOUT Cover
+    let opts_toc_only = MarkdownOptions {
+        include_cover: false,
+        ..opts_cover_toc
+    };
+    let pdf_toc_only = dir.path().join("toc_only.pdf");
+    let rendered_toc_only =
+        render_markdown_to_pdf_typst(&md, &opts_toc_only, &pdf_toc_only, String::new()).unwrap();
+    let metrics_toc_only = measure_markdown_layout(&md, &opts_toc_only).unwrap();
+    assert!(
+        rendered_toc_only.front_matter_pages >= 2,
+        "expected multi-page TOC without cover to have >=2 front-matter pages, got {}",
+        rendered_toc_only.front_matter_pages
+    );
+    assert_eq!(
+        rendered_toc_only.body_start_page,
+        metrics_toc_only.toc_pages[0]
+    );
+    let inspected_toc_only = crate::pdf::inspect_pdf(&pdf_toc_only).unwrap();
+    assert_eq!(
+        inspected_toc_only.front_matter_pages,
+        rendered_toc_only.front_matter_pages
+    );
+}

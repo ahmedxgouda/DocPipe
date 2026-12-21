@@ -6,6 +6,7 @@ pub mod markdown;
 pub mod page_range;
 pub mod pdf;
 pub mod preferences;
+pub mod themes;
 pub mod types;
 pub mod typst_engine;
 
