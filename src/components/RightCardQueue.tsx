@@ -2,9 +2,11 @@ import React from "react";
 import { Layers, ShieldCheck, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { TRANSLATIONS, type UiLocale } from "@/lib/i18n";
+import { TRANSLATIONS } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import type { AnkiOptions, CanvasItem } from "@/types/pipeline";
+import type { AnkiOptions } from "@/types/anki-options";
+import type { CanvasItem } from "@/types/canvas-item";
+import type { UiLocale } from "@/types/ui-locale";
 
 interface RightCardQueueProps {
   visible: boolean;

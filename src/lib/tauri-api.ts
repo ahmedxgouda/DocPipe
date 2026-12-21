@@ -3,25 +3,26 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { buildPreviewHtml, estimateMarkdownLayout } from "@/lib/markdown-preview";
 import { isTauriRuntime } from "@/lib/utils";
-import {
-  DEFAULT_PREFERENCES,
-  type AnkiMetadata,
-  type AnkiOptions,
-  type AnkiPushSummary,
-  type AnkiStatus,
-  type ApkgExportSummary,
-  type CardSubmission,
-  type ImageOptions,
-  type ImageReadyEvent,
-  type ImageTransformOp,
-  type MarkdownLayoutMetrics,
-  type MarkdownOptions,
-  type MarkdownPdfResult,
-  type PageImage,
-  type PdfMetadata,
-  type StageProgressEvent,
-  type UserPreferences,
-} from "@/types/pipeline";
+import { DEFAULT_PREFERENCES } from "@/constants/pipeline";
+import type { AnkiMetadata } from "@/types/anki-metadata";
+import type { AnkiOptions } from "@/types/anki-options";
+import type { AnkiPushSummary } from "@/types/anki-push-summary";
+import type { AnkiStatus } from "@/types/anki-status";
+import type { ApkgExportSummary } from "@/types/apkg-export-summary";
+import type { CardSubmission } from "@/types/card-submission";
+import type { ImageOptions } from "@/types/image-options";
+import type { ImageReadyEvent } from "@/types/image-ready-event";
+import type { ImageTransformOp } from "@/types/image-transform-op";
+import type { MarkdownLayoutMetrics } from "@/types/markdown-layout-metrics";
+import type { MarkdownOptions } from "@/types/markdown-options";
+import type { MarkdownPdfResult } from "@/types/markdown-pdf-result";
+import type { PageImage } from "@/types/page-image";
+import type { PdfMetadata } from "@/types/pdf-metadata";
+import type { PipelineCallControl } from "@/types/pipeline-call-control";
+import type { StageProgressEvent } from "@/types/stage-progress-event";
+import type { UserPreferences } from "@/types/user-preferences";
+
+export type { PipelineCallControl };
 
 const PREFS_STORAGE_KEY = "docpipe.preferences.v1";
 
@@ -36,11 +37,6 @@ export function isPipelineCancelledError(err: unknown): boolean {
   if (err instanceof PipelineCancelledError) return true;
   if (err instanceof DOMException && err.name === "AbortError") return true;
   return String(err).includes("Pipeline cancelled");
-}
-
-export interface PipelineCallControl {
-  runId?: string | null;
-  signal?: AbortSignal;
 }
 
 function throwIfAborted(signal?: AbortSignal): void {

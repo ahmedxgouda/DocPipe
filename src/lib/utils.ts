@@ -1,6 +1,10 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import type { PipelinePreset } from "@/types/pipeline";
+import type { DetectedFileKind } from "@/types/detected-file-kind";
+import type { PageRangeValidation } from "@/types/page-range-validation";
+import type { PipelinePreset } from "@/types/pipeline-preset";
+
+export type { DetectedFileKind, PageRangeValidation };
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -34,8 +38,6 @@ export function getFileStem(path: string): string {
   return dot > 0 ? name.slice(0, dot) : name;
 }
 
-export type DetectedFileKind = "markdown" | "pdf" | "image" | "unknown";
-
 export function detectFileKind(fileNameOrPath: string): DetectedFileKind {
   const lower = fileNameOrPath.toLowerCase();
   if (lower.endsWith(".md") || lower.endsWith(".markdown")) return "markdown";
@@ -66,12 +68,6 @@ export function presetForFileKind(
     default:
       return null;
   }
-}
-
-export interface PageRangeValidation {
-  valid: boolean;
-  pages: number[];
-  error?: string;
 }
 
 /**

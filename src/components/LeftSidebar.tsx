@@ -26,21 +26,19 @@ import {
 } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
-import { TRANSLATIONS, type UiLocale } from "@/lib/i18n";
+import { PDF_THEMES, PRESET_DEFINITIONS } from "@/constants/pipeline";
+import { TRANSLATIONS } from "@/lib/i18n";
 import { getPageSizeFactor } from "@/lib/markdown-preview";
 import { cn, formatBytes, validatePageRange } from "@/lib/utils";
-import {
-  PDF_THEMES,
-  PRESET_DEFINITIONS,
-  type AnkiMetadata,
-  type AnkiOptions,
-  type ImageOptions,
-  type MarkdownOptions,
-  type PageMargins,
-  type PageSize,
-  type PdfMetadata,
-  type PipelinePreset,
-} from "@/types/pipeline";
+import type { AnkiMetadata } from "@/types/anki-metadata";
+import type { AnkiOptions } from "@/types/anki-options";
+import type { ImageOptions } from "@/types/image-options";
+import type { MarkdownOptions } from "@/types/markdown-options";
+import type { PageMargins } from "@/types/page-margins";
+import type { PageSize } from "@/types/page-size";
+import type { PdfMetadata } from "@/types/pdf-metadata";
+import type { PipelinePreset } from "@/types/pipeline-preset";
+import type { UiLocale } from "@/types/ui-locale";
 
 interface LeftSidebarProps {
   preset: PipelinePreset;

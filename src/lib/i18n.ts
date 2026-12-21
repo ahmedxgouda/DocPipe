@@ -1,4 +1,6 @@
-export type UiLocale = "en" | "ar";
+import type { UiLocale } from "@/types/ui-locale";
+
+export type { UiLocale };
 
 export const TRANSLATIONS = {
   en: {

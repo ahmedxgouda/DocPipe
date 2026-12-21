@@ -9,9 +9,12 @@ import {
   Square,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { TRANSLATIONS, type UiLocale } from "@/lib/i18n";
+import { TRANSLATIONS } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import type { AnkiStatus, PipelinePreset } from "@/types/pipeline";
+import type { AnkiStatus } from "@/types/anki-status";
+import type { PipelinePreset } from "@/types/pipeline-preset";
+import type { StatusBanner } from "@/types/status-banner";
+import type { UiLocale } from "@/types/ui-locale";
 
 interface BottomStatusBarProps {
   preset: PipelinePreset;
@@ -23,7 +26,7 @@ interface BottomStatusBarProps {
   isRunning: boolean;
   isCancelling: boolean;
   canRun: boolean;
-  statusBanner: { kind: "success" | "error" | "info"; text: string } | null;
+  statusBanner: StatusBanner | null;
   onRunPrimaryAction: () => void;
   onCancelPipeline: () => void;
 }

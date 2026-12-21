@@ -21,20 +21,19 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { TRANSLATIONS, type UiLocale } from "@/lib/i18n";
+import { PIPELINE_STAGES, PRESET_DEFINITIONS } from "@/constants/pipeline";
+import { TRANSLATIONS } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import {
-  PIPELINE_STAGES,
-  PRESET_DEFINITIONS,
-  type PipelinePreset,
-  type PipelineStage,
-  type StageProgressEvent,
-} from "@/types/pipeline";
+import type { PipelinePreset } from "@/types/pipeline-preset";
+import type { PipelineStage } from "@/types/pipeline-stage";
+import type { StageProgressEvent } from "@/types/stage-progress-event";
+import type { ThemeMode } from "@/types/theme-mode";
+import type { UiLocale } from "@/types/ui-locale";
 
 interface HeaderPipelineBarProps {
   preset: PipelinePreset;
   onSelectPreset: (preset: PipelinePreset) => void;
-  themeMode: "dark" | "light";
+  themeMode: ThemeMode;
   onToggleTheme: () => void;
   uiLocale: UiLocale;
   onToggleLocale: () => void;

@@ -7,7 +7,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { TRANSLATIONS, type UiLocale } from "@/lib/i18n";
+import { TRANSLATIONS } from "@/lib/i18n";
+import type { UiLocale } from "@/types/ui-locale";
 
 interface ShortcutsDialogProps {
   open: boolean;

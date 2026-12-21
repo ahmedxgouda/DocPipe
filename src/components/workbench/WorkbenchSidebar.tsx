@@ -1,0 +1,57 @@
+import React from "react";
+import { LeftSidebar } from "@/components/LeftSidebar";
+import { usePipeline } from "@/context/PipelineContext";
+
+export const WorkbenchSidebar: React.FC = () => {
+  const {
+    preset,
+    uiLocale,
+    markdownFilePath,
+    markdownOpts,
+    setMarkdownOpts,
+    triggerFileBrowser,
+    browseImagesDir,
+    loadSampleMarkdown,
+    pdfMeta,
+    pageRange,
+    setPageRange,
+    rasterizeNow,
+    imageOpts,
+    setImageOpts,
+    ankiOpts,
+    setAnkiOpts,
+    ankiMeta,
+    ankiStatus,
+    refreshAnki,
+    createDeck,
+    isRunning,
+  } = usePipeline();
+
+  return (
+    <LeftSidebar
+      preset={preset}
+      uiLocale={uiLocale}
+      markdownFilePath={markdownFilePath}
+      markdownOpts={markdownOpts}
+      onMarkdownOptsChange={setMarkdownOpts}
+      onBrowseMarkdown={() => triggerFileBrowser("markdown")}
+      onBrowseImagesDir={browseImagesDir}
+      onLoadSampleMarkdown={loadSampleMarkdown}
+      pdfMeta={pdfMeta}
+      pageRange={pageRange}
+      onPageRangeChange={setPageRange}
+      onBrowsePdf={() => triggerFileBrowser("pdf")}
+      onRasterizeNow={rasterizeNow}
+      imageOpts={imageOpts}
+      onImageOptsChange={setImageOpts}
+      onBrowseImages={() => triggerFileBrowser("images")}
+      ankiOpts={ankiOpts}
+      onAnkiOptsChange={setAnkiOpts}
+      ankiMeta={ankiMeta}
+      ankiConnected={ankiStatus.connected}
+      onRefreshAnki={refreshAnki}
+      onCreateDeck={createDeck}
+      isRunning={isRunning}
+    />
+  );
+};

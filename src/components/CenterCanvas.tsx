@@ -38,25 +38,25 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { TRANSLATIONS, type UiLocale } from "@/lib/i18n";
+import { PRESET_DEFINITIONS } from "@/constants/pipeline";
+import { TRANSLATIONS } from "@/lib/i18n";
 import { buildPreviewHtml, getPageSizeFactor } from "@/lib/markdown-preview";
 import { getAssetImageUrl } from "@/lib/tauri-api";
 import { cn, formatBytes } from "@/lib/utils";
-import {
-  PRESET_DEFINITIONS,
-  type CanvasItem,
-  type ImageTransformOp,
-  type MarkdownOptions,
-  type MarkdownPdfResult,
-  type PdfMetadata,
-  type PipelinePreset,
-} from "@/types/pipeline";
+import type { CanvasItem } from "@/types/canvas-item";
+import type { CenterView } from "@/types/center-view";
+import type { ImageTransformOp } from "@/types/image-transform-op";
+import type { MarkdownOptions } from "@/types/markdown-options";
+import type { MarkdownPdfResult } from "@/types/markdown-pdf-result";
+import type { PdfMetadata } from "@/types/pdf-metadata";
+import type { PipelinePreset } from "@/types/pipeline-preset";
+import type { UiLocale } from "@/types/ui-locale";
 
 interface CenterCanvasProps {
   preset: PipelinePreset;
   uiLocale: UiLocale;
-  centerView: "split" | "grid";
-  onCenterViewChange: (view: "split" | "grid") => void;
+  centerView: CenterView;
+  onCenterViewChange: (view: CenterView) => void;
   markdownText: string;
   onMarkdownTextChange: (text: string) => void;
   markdownOpts: MarkdownOptions;
