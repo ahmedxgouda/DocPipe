@@ -14,7 +14,9 @@ All core document processing is **100% pure Rust** inside `docpipe-core` with **
 
 - `index.html`, `vite.config.ts`, `src/index.css`, `tsconfig.json` — Vite + React + Tailwind CSS v4 (`@tailwindcss/vite`) configuration (`@/*` aliases `./src/*`).
 - `docpipe-icon.svg` — App icon (imported in `HeaderPipelineBar.tsx` and linked in `index.html`).
-- `.agents/skills/frontend-architecture/SKILL.md` — Project skill documenting DocPipe's frontend modularity rules (identity components, per-view splitting, domain hooks, per-file `src/types/` and `src/interfaces/`).
+- `.agents/skills/` — Workspace architecture skills:
+  - `.agents/skills/frontend-architecture/SKILL.md` — Frontend modularity rules (identity components, per-view splitting, domain hooks, per-file `src/types/` and `src/interfaces/`).
+  - `.agents/skills/rust-architecture/SKILL.md` — Rust modularity rules (domain-split `docpipe-core` & Tauri `commands/`, data-driven `ThemeSpec` themes, cooperative `CancelToken` cancellation, serde alignment).
 - `.github/` — CI/CD and dependency automation:
   - `.github/workflows/release.yml` — Triggered on `release: [published]`; builds and uploads Tauri v2 installers for macOS (Apple Silicon & Intel), Linux (`ubuntu-22.04`), and Windows (`windows-latest`) using SHA-pinned actions.
   - `.github/dependabot.yml` — Daily Dependabot updates for npm, Cargo (`/src-tauri`), and GitHub Actions.
@@ -124,6 +126,7 @@ Follow the workspace skill [`.agents/skills/frontend-architecture/SKILL.md`](.ag
 ### 5. Performance, Progress, Cancellation & Type Safety
 - `tsconfig.json` enforces `strict`, `noUnusedLocals`, and `noUnusedParameters`.
 - Avoid triggering full iframe preview re-renders on every keystroke in sidebar metadata inputs: `LeftSidebar.tsx` buffers `title` and `description` locally and commits on `onBlur` (or `Enter`).
+- Follow [`.agents/skills/rust-architecture/SKILL.md`](.agents/skills/rust-architecture/SKILL.md) when adding or refactoring Rust modules, PDF themes, or Tauri commands under `src-tauri/`.
 - Long-running Rust commands should accept `run_id: Option<String>`, register a per-run `CancelToken` in `PipelineCancelState`, run blocking work via `run_blocking_cancellable` (or `tokio::select!` for async I/O), guard emitted `StageProgressEvent` / `ImageReadyEvent` callbacks with `!token.is_cancelled()`, and clean up any partial output files on `PipelineError::Cancelled`.
 - Keep `src-tauri/crates/docpipe-core/src/types/` and the corresponding models in `src/types/` and `src/interfaces/` strictly aligned (`#[serde(rename_all = "camelCase")]`).
 - Do not introduce external runtime CLI dependencies (keep everything embedded in Rust).
