@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { PDF_THEMES } from "@/constants/pipeline";
 import type { CanvasItem } from "@/interfaces/canvas-item";
 import type { CardSubmission } from "@/interfaces/card-submission";
 import type { UsePipelineActionsDeps } from "@/interfaces/hooks/use-pipeline-actions-deps";
@@ -73,8 +74,7 @@ export function usePipelineActions({
           pageCount: Math.max(1, expectedCount),
           title: titleHint ?? markdownOpts.title,
           dark:
-            markdownOpts.theme === "arabic-book-dark" ||
-            markdownOpts.theme === "minimal-dark",
+            PDF_THEMES.find((t) => t.id === markdownOpts.theme)?.isDark ?? false,
           rtl: markdownOpts.rtl,
           onProgress: (ev) => {
             if (!control?.signal?.aborted) setProgress(ev);

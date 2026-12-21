@@ -3,18 +3,21 @@ use crate::types::{MarkdownOptions, PageSize};
 use regex::Regex;
 use std::collections::HashMap;
 
-pub(super) fn effective_scale(opts: &MarkdownOptions) -> f32 {
-    let page_factor = match opts.page_size {
+pub(super) fn page_size_scale(page_size: PageSize) -> f32 {
+    match page_size {
         PageSize::A5 => 1.0,
         PageSize::A4 => 1.24,
         PageSize::Letter => 1.26,
-    };
+    }
+}
+
+pub(super) fn effective_scale(opts: &MarkdownOptions) -> f32 {
     let user_scale = if opts.font_scale.is_finite() && opts.font_scale > 0.0 {
         opts.font_scale.clamp(0.75, 2.0)
     } else {
         1.0
     };
-    page_factor * user_scale
+    page_size_scale(opts.page_size) * user_scale
 }
 
 pub(super) fn pt(base: f32, scale: f32) -> String {

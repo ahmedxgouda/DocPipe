@@ -58,7 +58,7 @@ All core document processing is **100% pure Rust** inside `docpipe-core` with **
     - `preferences.rs` — `load_user_preferences` and `save_user_preferences`.
 - `src-tauri/crates/docpipe-core/` — Pure-Rust core engine:
   - `src/cancel.rs` — Cooperative `CancelToken` (`AtomicBool` + `tokio::sync::watch`) shared across sync and async stages.
-  - `src/themes/` — Modular PDF theme system (`spec.rs` with `ThemeSpec`/`ThemeColors`/`ThemeTypography`/`ThemeLayout`, one file per theme: `arabic_book.rs`, `arabic_book_dark.rs`, `academic_clean.rs`, `minimal_dark.rs`, `compact_study_sheet.rs`, and `resolve_theme` registry in `mod.rs`).
+  - `src/themes/` — Modular PDF theme system (`spec.rs` with `ThemeSpec`/`ThemeColors`/`ThemeTypography`/`ThemeLayout`, one file per theme: `arabic_book.rs`, `arabic_book_dark.rs`, `arabic_parchment.rs`, `arabic_andalus.rs`, `arabic_crimson.rs`, `arabic_midnight.rs`, `arabic_olive_dark.rs`, `academic_clean.rs`, `minimal_dark.rs`, `compact_study_sheet.rs`, and `resolve_theme` registry in `mod.rs`).
   - `src/typst_engine/` — Embedded **Typst 0.15.1** + `typst-pdf` Markdown→PDF compiler (`mod.rs`, `world.rs`, `template.rs`, `markdown_converter.rs`, `markup.rs`, `layout.rs`, `tests.rs`).
   - `src/markdown/` — Obsidian & HTML preview pipeline (`obsidian.rs`, `image_resolver.rs`, `toc.rs`, `theme_css.rs` driven by `themes::resolve_theme`, `html_compiler.rs`, `mod.rs`, `tests.rs`).
   - `src/pdf/` — Pure-Rust PDF inspection (`inspect.rs`) & cancellable streaming rasterization via **hayro** (`rasterize.rs`, `tests.rs`).
@@ -100,7 +100,7 @@ There are three places where document themes and typography are styled:
 3. `src/lib/markdown-preview.ts` — Live iframe preview CSS.
 
 When updating themes, spacing, callouts, or list styles:
-- Update all three consistently across all 5 themes (`ArabicBook`, `ArabicBookDark`, `AcademicClean`, `MinimalDark`, `CompactStudySheet`).
+- Update all three consistently across all 10 built-in themes (7 Arabic RTL themes + `AcademicClean`, `MinimalDark`, `CompactStudySheet`).
 - Scope HTML list CSS under `.content ...` (`markdown/theme_css.rs`) and `.page-sheet ...` (`markdown-preview.ts`) so `.toc-list` is never styled as a body bullet list.
 - For PDF layout changes (especially Arabic RTL, nested bullets, or page breaks), you can rasterize rendered test PDFs to PNG via `docpipe_core::pdf::rasterize_pdf_streaming` (`hayro`) to visually inspect the exact output.
 

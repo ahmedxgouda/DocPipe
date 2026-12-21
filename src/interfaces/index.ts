@@ -4,6 +4,7 @@ export type { AnkiOptions } from "./anki-options";
 export type { AnkiPushSummary } from "./anki-push-summary";
 export type { AnkiStatus } from "./anki-status";
 export type { ApkgExportSummary } from "./apkg-export-summary";
+export type { ArabicPreviewPalette } from "./arabic-preview-palette";
 export type { CanvasItem } from "./canvas-item";
 export type { CardSubmission } from "./card-submission";
 export type { FieldMapping } from "./field-mapping";

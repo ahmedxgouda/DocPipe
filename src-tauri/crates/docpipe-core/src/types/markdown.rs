@@ -5,6 +5,11 @@ use serde::{Deserialize, Serialize};
 pub enum PdfTheme {
     ArabicBook,
     ArabicBookDark,
+    ArabicParchment,
+    ArabicAndalus,
+    ArabicCrimson,
+    ArabicMidnight,
+    ArabicOliveDark,
     AcademicClean,
     MinimalDark,
     CompactStudySheet,

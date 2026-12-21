@@ -1,5 +1,5 @@
 use super::markdown_converter::markdown_to_typst_body;
-use super::markup::{effective_scale, escape_typst, escape_typst_string, pt};
+use super::markup::{effective_scale, escape_typst, escape_typst_string, page_size_scale, pt};
 use crate::markdown::VaultImageResolver;
 use crate::themes::{resolve_theme, ThemeSpec};
 use crate::types::{MarkdownOptions, PageSize};
@@ -156,7 +156,7 @@ fn render_preamble(
   block(above: 4.5mm, below: 3.2mm, sticky: true)[#it.body]
 }}
 #show heading.where(level: 6): it => {{
-  set text(font: ({heading_font}), size: {h6_pt}, weight: "bold", fill: rgb("{muted}"), spacing: {heading_word_spacing})
+  set text(font: ({heading_font}), size: {h6_pt}, weight: "bold", fill: rgb("{subheading_col}"), spacing: {heading_word_spacing})
   block(above: 4mm, below: 3mm, sticky: true)[#it.body]
 }}
 
@@ -434,13 +434,14 @@ pub(super) fn build_typst_document(
     let theme = resolve_theme(opts.theme);
     let is_rtl = theme.is_rtl(opts.rtl);
     let sc = effective_scale(opts);
+    let cover_sc = page_size_scale(opts.page_size);
     let paper = paper_name(opts.page_size);
     let (mx, my) = theme.resolve_margins(opts.margins);
 
     let mut typ = render_preamble(opts, theme, is_rtl, paper, mx, my, sc);
 
     if opts.include_cover {
-        typ.push_str(&render_cover_page(opts, theme, is_rtl, paper, sc));
+        typ.push_str(&render_cover_page(opts, theme, is_rtl, paper, cover_sc));
     }
 
     let source_path = opts.source_file_path.as_deref().map(Path::new);

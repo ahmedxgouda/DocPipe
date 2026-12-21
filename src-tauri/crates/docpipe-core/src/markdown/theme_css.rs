@@ -7,19 +7,22 @@ fn escape_css_string(s: &str) -> String {
         .replace('\n', " ")
 }
 
-/// Smart scale multiplier combining page-size baseline (A4/Letter are wider than A5) and user font_scale.
-fn effective_scale(opts: &MarkdownOptions) -> f32 {
-    let page_factor = match opts.page_size {
+fn page_size_scale(page_size: PageSize) -> f32 {
+    match page_size {
         PageSize::A5 => 1.0,
         PageSize::A4 => 1.24,
         PageSize::Letter => 1.26,
-    };
+    }
+}
+
+/// Smart scale multiplier combining page-size baseline (A4/Letter are wider than A5) and user font_scale.
+fn effective_scale(opts: &MarkdownOptions) -> f32 {
     let user_scale = if opts.font_scale.is_finite() && opts.font_scale > 0.0 {
         opts.font_scale.clamp(0.75, 2.0)
     } else {
         1.0
     };
-    page_factor * user_scale
+    page_size_scale(opts.page_size) * user_scale
 }
 
 fn pt(base: f32, scale: f32) -> String {
@@ -40,6 +43,7 @@ pub fn build_theme_css(opts: &MarkdownOptions) -> String {
     let title_css = escape_css_string(&opts.title);
     let dir_css = if is_rtl { "rtl" } else { "ltr" };
     let sc = effective_scale(opts);
+    let cover_sc = page_size_scale(opts.page_size);
 
     let (cover_w, cover_h) = match opts.page_size {
         PageSize::A5 => ("148mm", "210mm"),
@@ -91,6 +95,8 @@ h1, h2, h3, h4, h5, h6 {{
 .content h2:first-of-type {{ break-before: auto; }}
 .content h3 {{ font-size: {h3_pt}; margin: 5.5mm 0 2mm; break-after: avoid; color: {subheading_col}; border-inline-start: 3px solid {accent}; padding-inline-start: 3mm; }}
 .content h4 {{ font-size: {h4_pt}; color: {subheading_col}; margin: 4.5mm 0 1.5mm; break-after: avoid; }}
+.content h5 {{ font-size: {h5_pt}; color: {subheading_col}; margin: 4mm 0 1.5mm; break-after: avoid; }}
+.content h6 {{ font-size: {h6_pt}; color: {subheading_col}; margin: 3.5mm 0 1.2mm; break-after: avoid; }}
 p {{ margin: 2.2mm 0; }}
 strong {{ color: {strong_col}; }}
 mark {{ background: {mark_bg}; color: {mark_fg}; padding: 0 0.8mm; border-radius: 2px; }}
@@ -157,6 +163,8 @@ pre {{ background: {code_bg}; border: 1px solid {code_border}; border-radius: 5p
         h2_pt = pt(15.0, sc),
         h3_pt = pt(12.8, sc),
         h4_pt = pt(11.4, sc),
+        h5_pt = pt(10.6, sc),
+        h6_pt = pt(10.0, sc),
         li_pt = pt(typo.body_base_pt + 0.3, sc),
         qc_hdr_pt = pt(9.5, sc),
         qc_txt_pt = pt(14.0, sc),
@@ -375,9 +383,9 @@ img {{ max-width: 100%; height: auto; display: block; margin: 3.5mm auto; border
         body_font = typo.body_font,
         heading_font = typo.heading_font,
         hdr_pt = pt(8.5, sc),
-        kicker_pt = pt(21.0, sc),
-        cover_title_pt = pt(24.0, sc),
-        cover_desc_pt = pt(12.0, sc),
+        kicker_pt = pt(21.0, cover_sc),
+        cover_title_pt = pt(24.0, cover_sc),
+        cover_desc_pt = pt(12.0, cover_sc),
         toc_title_pt = pt(18.5, sc),
         toc_l2_pt = pt(11.5, sc),
         toc_l3_pt = pt(10.5, sc),

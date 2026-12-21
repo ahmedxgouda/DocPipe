@@ -1,0 +1,32 @@
+export interface ArabicPreviewPalette {
+  canvasBg: string;
+  paperBg: string;
+  paperBorder?: string;
+  textCol: string;
+  headingCol: string;
+  subheadingCol: string;
+  accent: string;
+  muted: string;
+  coverBg: string;
+  coverBorder: string;
+  coverTitle: string;
+  coverDesc: string;
+  markBg: string;
+  markFg: string;
+  strongCol: string;
+  listGuide: string;
+  quoteBg: string;
+  quoteText: string;
+  tableHdrBg: string;
+  tableBorder: string;
+  codeBg: string;
+  codeBorder: string;
+  codeFg: string;
+  inlineCodeBg: string;
+  inlineCodeFg: string;
+  quranBg: string;
+  quranBorder: string;
+  quranHdr: string;
+  quranText: string;
+  isDark: boolean;
+}

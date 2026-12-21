@@ -8,6 +8,11 @@ fn theme_registry_resolves_all_builtin_themes_consistently() {
     let variants = [
         (PdfTheme::ArabicBook, "arabic-book", false, true, true),
         (PdfTheme::ArabicBookDark, "arabic-book-dark", true, true, true),
+        (PdfTheme::ArabicParchment, "arabic-parchment", false, true, true),
+        (PdfTheme::ArabicAndalus, "arabic-andalus", false, true, true),
+        (PdfTheme::ArabicCrimson, "arabic-crimson", false, true, true),
+        (PdfTheme::ArabicMidnight, "arabic-midnight", true, true, true),
+        (PdfTheme::ArabicOliveDark, "arabic-olive-dark", true, true, true),
         (PdfTheme::AcademicClean, "academic-clean", false, false, false),
         (PdfTheme::MinimalDark, "minimal-dark", true, false, false),
         (
@@ -36,6 +41,40 @@ fn theme_registry_resolves_all_builtin_themes_consistently() {
         resolve_theme(PdfTheme::AcademicClean).resolve_margins(PageMargins::Wide),
         ("22mm", "24mm")
     );
+}
+
+#[test]
+fn cover_page_font_sizes_ignore_user_font_scale() {
+    let md = "## الفصل الأول\n\nنص للمعاينة.\n";
+    let base_opts = MarkdownOptions {
+        title: "عنوان الكتاب".to_string(),
+        description: "وصف الكتاب".to_string(),
+        theme: PdfTheme::ArabicParchment,
+        page_size: PageSize::A5,
+        include_cover: true,
+        include_toc: false,
+        rtl: true,
+        font_scale: 0.8,
+        ..Default::default()
+    };
+    let large_opts = MarkdownOptions {
+        font_scale: 1.8,
+        ..base_opts.clone()
+    };
+
+    let small_doc = build_typst_document(md, &base_opts, true).source;
+    let large_doc = build_typst_document(md, &large_opts, true).source;
+
+    // Body text scales with user font_scale (10.5 * 0.8 = 8.40pt vs 10.5 * 1.8 = 18.90pt)
+    assert!(small_doc.contains("size: 8.40pt"));
+    assert!(large_doc.contains("size: 18.90pt"));
+
+    // Cover page sizes remain pinned to page_size_scale (A5 = 1.0 -> 21.00pt, 23.00pt, 12.00pt)
+    for doc in [&small_doc, &large_doc] {
+        assert!(doc.contains("size: 21.00pt, fill: rgb(\"#d4a84f\")"));
+        assert!(doc.contains("size: 23.00pt, weight: \"bold\""));
+        assert!(doc.contains("size: 12.00pt, fill: rgb(\"#f5ebda\")"));
+    }
 }
 
 #[test]
@@ -113,6 +152,11 @@ fn renders_nested_lists_with_guide_lines_across_themes_and_directions() {
         ("en_compact.pdf", en_md, PdfTheme::CompactStudySheet, false),
         ("ar_book.pdf", ar_md, PdfTheme::ArabicBook, true),
         ("ar_book_dark.pdf", ar_md, PdfTheme::ArabicBookDark, true),
+        ("ar_parchment.pdf", ar_md, PdfTheme::ArabicParchment, true),
+        ("ar_andalus.pdf", ar_md, PdfTheme::ArabicAndalus, true),
+        ("ar_crimson.pdf", ar_md, PdfTheme::ArabicCrimson, true),
+        ("ar_midnight.pdf", ar_md, PdfTheme::ArabicMidnight, true),
+        ("ar_olive_dark.pdf", ar_md, PdfTheme::ArabicOliveDark, true),
     ];
 
     // Also verify multi-page list breaking preserves guide lines across pages
