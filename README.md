@@ -85,3 +85,9 @@ Publishing a Release on GitHub triggers [`.github/workflows/release.yml`](.githu
 - **macOS:** Apple Silicon (`aarch64-apple-darwin`) and Intel (`x86_64-apple-darwin`) — `.dmg` / `.app`
 - **Windows:** x64 (`x86_64-pc-windows-msvc`) — `.msi` / NSIS `.exe`
 - **Linux:** x64 (`ubuntu-22.04`) — `.deb`, `.rpm`, `.AppImage`
+
+---
+
+## Contributing
+
+Contributions are welcome! See [`CONTRIBUTING.md`](CONTRIBUTING.md) for local setup, architecture conventions, theme guidelines, and the pull request checklist.
