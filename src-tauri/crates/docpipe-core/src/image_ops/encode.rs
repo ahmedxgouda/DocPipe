@@ -26,6 +26,22 @@ pub fn encode_thumbnail_data_url(img: &DynamicImage, max_dim: u32) -> Result<Str
     Ok(format!("data:image/png;base64,{b64}"))
 }
 
+/// Read an image file from disk (PNG, JPG, WebP, GIF, or SVG) into a preview-friendly `data:` URI.
+pub fn encode_image_file_preview_data_url(path: &Path, max_dim: u32) -> Result<String> {
+    let ext = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_lowercase();
+    if ext == "svg" {
+        let bytes = std::fs::read(path)?;
+        let b64 = base64::engine::general_purpose::STANDARD.encode(bytes);
+        return Ok(format!("data:image/svg+xml;base64,{b64}"));
+    }
+    let img = image::open(path).map_err(|e| PipelineError::ImageProcess(e.to_string()))?;
+    encode_thumbnail_data_url(&img, max_dim)
+}
+
 /// Encode and write a `DynamicImage` using the requested format and optional resize.
 pub fn save_processed_image(
     img: &DynamicImage,

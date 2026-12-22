@@ -168,7 +168,7 @@ export async function subscribePipelineEvents(
 }
 
 export async function pickFilesDialog(
-  kind: "markdown" | "pdf" | "images" | "any"
+  kind: "markdown" | "pdf" | "images" | "cover" | "any"
 ): Promise<string[]> {
   if (!isTauriRuntime()) return [];
 
@@ -179,12 +179,19 @@ export async function pickFilesDialog(
         ? [{ name: "PDF Document", extensions: ["pdf"] }]
         : kind === "images"
           ? [{ name: "Images", extensions: ["png", "jpg", "jpeg", "webp"] }]
-          : [
-              {
-                name: "Supported Files",
-                extensions: ["md", "pdf", "png", "jpg", "jpeg", "webp"],
-              },
-            ];
+          : kind === "cover"
+            ? [
+                {
+                  name: "Cover Images",
+                  extensions: ["png", "jpg", "jpeg", "webp", "svg"],
+                },
+              ]
+            : [
+                {
+                  name: "Supported Files",
+                  extensions: ["md", "pdf", "png", "jpg", "jpeg", "webp"],
+                },
+              ];
 
   const selected = await open({
     multiple: kind === "images" || kind === "any",
@@ -193,6 +200,19 @@ export async function pickFilesDialog(
 
   if (!selected) return [];
   return Array.isArray(selected) ? selected : [selected];
+}
+
+export async function readImageDataUrl(path: string): Promise<string | null> {
+  if (!path) return null;
+  if (path.startsWith("data:image/")) return path;
+  if (isTauriRuntime()) {
+    try {
+      return await invoke<string>("read_image_data_url", { path });
+    } catch {
+      return null;
+    }
+  }
+  return null;
 }
 
 export async function pickSavePathDialog(

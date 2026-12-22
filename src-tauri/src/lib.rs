@@ -20,6 +20,7 @@ pub fn run() {
             commands::pdf::rasterize_pdf_pages,
             commands::images::import_image_files,
             commands::images::transform_image,
+            commands::images::read_image_data_url,
             commands::anki::push_cards_to_anki,
             commands::anki::export_cards_to_apkg,
             commands::preferences::load_user_preferences,

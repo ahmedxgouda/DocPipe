@@ -2,8 +2,8 @@ mod encode;
 mod transform;
 
 pub use encode::{
-    encode_thumbnail_data_url, load_page_image_from_file, save_processed_image,
-    DEFAULT_THUMBNAIL_MAX_DIM,
+    encode_image_file_preview_data_url, encode_thumbnail_data_url, load_page_image_from_file,
+    save_processed_image, DEFAULT_THUMBNAIL_MAX_DIM,
 };
 pub use transform::{auto_crop_margins, transform_image_file};
 

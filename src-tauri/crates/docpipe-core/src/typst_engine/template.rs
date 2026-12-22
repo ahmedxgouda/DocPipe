@@ -1,8 +1,11 @@
 use super::markdown_converter::markdown_to_typst_body;
 use super::markup::{effective_scale, escape_typst, escape_typst_string, page_size_scale, pt};
 use crate::markdown::VaultImageResolver;
+use crate::themes::islamic_cover::{
+    build_islamic_cover_frame_svg, build_islamic_divider_svg, load_custom_cover_for_typst,
+};
 use crate::themes::{resolve_theme, ThemeSpec};
-use crate::types::{MarkdownOptions, PageSize};
+use crate::types::{CoverImageFit, MarkdownOptions, PageSize};
 use std::collections::HashMap;
 use std::path::Path;
 
@@ -318,45 +321,128 @@ fn render_cover_page(
     is_rtl: bool,
     paper: &str,
     sc: f32,
+    vfiles: &mut HashMap<String, Vec<u8>>,
 ) -> String {
     let pal = &theme.colors;
     let typo = &theme.typography;
+
     let kicker_block = if is_rtl {
         format!(
-            r#"#text(font: "Amiri", size: {kicker_pt}, fill: rgb("{border}"))[﷽]
-                #v(7mm)"#,
-            kicker_pt = pt(21.0, sc),
+            r#"#text(font: ("Amiri Quran", "Amiri"), size: {kicker_pt}, fill: rgb("{border}"))[﷽]
+            #v(5mm)"#,
+            kicker_pt = pt(20.5, sc),
             border = pal.cover_border,
         )
     } else {
         String::new()
     };
 
+    let desc_trimmed = opts.description.trim();
+    let desc_block = if desc_trimmed.is_empty() {
+        String::new()
+    } else {
+        format!(
+            r#"#v(5.5mm)
+            #text(font: ({body_font}), size: {cover_desc_pt}, fill: rgb("{cover_desc}"))[{desc_text}]"#,
+            body_font = typo.body_font,
+            cover_desc_pt = pt(12.5, sc),
+            cover_desc = pal.cover_desc,
+            desc_text = escape_typst(desc_trimmed),
+        )
+    };
+
+    // Option A: User-selected custom cover image
+    if let Some(ref src) = opts.custom_cover_image {
+        if let Some((img_bytes, ext)) = load_custom_cover_for_typst(src) {
+            let vname = format!("docpipe_custom_cover.{ext}");
+            vfiles.insert(vname.clone(), img_bytes);
+            let fit_mode = match opts.custom_cover_fit {
+                CoverImageFit::Cover => "cover",
+                CoverImageFit::Contain => "contain",
+            };
+
+            let overlay_block = if opts.custom_cover_overlay_text {
+                let divider_svg = build_islamic_divider_svg(pal.cover_border);
+                vfiles.insert(
+                    "docpipe_cover_divider.svg".to_string(),
+                    divider_svg.into_bytes(),
+                );
+                format!(
+                    r#"
+  #place(center + horizon)[
+    #box(
+      width: 78%,
+      fill: rgb("{cover_bg}").transparentize(18%),
+      stroke: (
+        thickness: 1.4pt,
+        paint: rgb("{cover_border}"),
+      ),
+      radius: 3mm,
+      inset: (x: 9mm, y: 8mm),
+    )[
+      #set par(justify: false, leading: 0.78em)
+      #align(center)[
+        {kicker_block}
+        #text(font: ({heading_font}), size: {cover_title_pt}, weight: "bold", fill: rgb("{cover_title}"))[{title_text}]
+        #v(4.5mm)
+        #image("docpipe_cover_divider.svg", width: 72%)
+        {desc_block}
+      ]
+    ]
+  ]"#,
+                    cover_bg = pal.cover_bg,
+                    cover_border = pal.cover_border,
+                    kicker_block = kicker_block,
+                    heading_font = typo.heading_font,
+                    cover_title_pt = pt(25.0, sc),
+                    cover_title = pal.cover_title,
+                    title_text = escape_typst(&opts.title),
+                    desc_block = desc_block,
+                )
+            } else {
+                String::new()
+            };
+
+            return format!(
+                r#"
+#page(paper: "{paper}", margin: 0pt, fill: rgb("{cover_bg}"), header: none, footer: none)[
+  #place(top + left)[#image("{vname}", width: 100%, height: 100%, fit: "{fit_mode}")]
+  {overlay_block}
+]
+"#,
+                paper = paper,
+                cover_bg = pal.cover_bg,
+                vname = vname,
+                fit_mode = fit_mode,
+                overlay_block = overlay_block,
+            );
+        }
+    }
+
+    // Option B: Built-in illuminated Islamic ornamental cover
+    let frame_svg = build_islamic_cover_frame_svg(pal, opts.page_size);
+    let divider_svg = build_islamic_divider_svg(pal.cover_border);
+    vfiles.insert("docpipe_cover_frame.svg".to_string(), frame_svg.into_bytes());
+    vfiles.insert(
+        "docpipe_cover_divider.svg".to_string(),
+        divider_svg.into_bytes(),
+    );
+
     format!(
         r#"
 #page(paper: "{paper}", margin: 0pt, fill: rgb("{cover_bg}"), header: none, footer: none)[
-  #set par(justify: false, leading: 0.65em)
-  #pad(11mm)[
-    #rect(width: 100%, height: 100%, stroke: 2.2pt + rgb("{cover_border}"), radius: 2mm, inset: 3pt)[
-      #rect(width: 100%, height: 100%, stroke: 0.7pt + rgb("{cover_border}"), radius: 1.2mm, inset: 12mm)[
-        #align(center + top)[#v(2mm)#rotate(45deg)[#rect(width: 7pt, height: 7pt, fill: rgb("{cover_border}"), stroke: none)]]
-        #place(center + horizon)[
-          #box(width: 92%)[
-            #align(center)[
-              {kicker_block}
-              #text(font: ({heading_font}), size: {cover_title_pt}, weight: "bold", fill: rgb("{cover_title}"), spacing: {cover_word_spacing})[{title_text}]
-              #v(7mm)
-              #stack(dir: ltr, spacing: 4mm,
-                align(horizon, line(length: 22mm, stroke: 0.9pt + rgb("{cover_border}"))),
-                align(horizon, rotate(45deg)[#rect(width: 6pt, height: 6pt, fill: rgb("{cover_border}"), stroke: none)]),
-                align(horizon, line(length: 22mm, stroke: 0.9pt + rgb("{cover_border}"))),
-              )
-              #v(7mm)
-              #text(font: ({body_font}), size: {cover_desc_pt}, fill: rgb("{cover_desc}"))[{desc_text}]
-            ]
-          ]
-        ]
-        #place(center + bottom)[#rotate(45deg)[#rect(width: 7pt, height: 7pt, fill: rgb("{cover_border}"), stroke: none)]#v(2mm)]
+  #set par(justify: false, leading: 0.80em)
+  #place(top + left)[#image("docpipe_cover_frame.svg", width: 100%, height: 100%)]
+  #place(center + horizon)[
+    #box(width: 72%)[
+      #align(center)[
+        {kicker_block}
+        #image("docpipe_cover_divider.svg", width: 72%)
+        #v(5.5mm)
+        #text(font: ({heading_font}), size: {cover_title_pt}, weight: "bold", fill: rgb("{cover_title}"), spacing: {cover_word_spacing})[{title_text}]
+        #v(5.5mm)
+        #image("docpipe_cover_divider.svg", width: 78%)
+        {desc_block}
       ]
     ]
   ]
@@ -364,17 +450,13 @@ fn render_cover_page(
 "#,
         paper = paper,
         cover_bg = pal.cover_bg,
-        cover_border = pal.cover_border,
         kicker_block = kicker_block,
         heading_font = typo.heading_font,
-        cover_title_pt = pt(23.0, sc),
+        cover_title_pt = pt(29.0, sc),
         cover_title = pal.cover_title,
-        cover_word_spacing = if is_rtl { "55%" } else { "100%" },
+        cover_word_spacing = typo.heading_word_spacing,
         title_text = escape_typst(&opts.title),
-        body_font = typo.body_font,
-        cover_desc_pt = pt(12.0, sc),
-        cover_desc = pal.cover_desc,
-        desc_text = escape_typst(&opts.description),
+        desc_block = desc_block,
     )
 }
 
@@ -439,15 +521,22 @@ pub(super) fn build_typst_document(
     let (mx, my) = theme.resolve_margins(opts.margins);
 
     let mut typ = render_preamble(opts, theme, is_rtl, paper, mx, my, sc);
+    let mut vfiles: HashMap<String, Vec<u8>> = HashMap::new();
 
     if opts.include_cover {
-        typ.push_str(&render_cover_page(opts, theme, is_rtl, paper, cover_sc));
+        typ.push_str(&render_cover_page(
+            opts,
+            theme,
+            is_rtl,
+            paper,
+            cover_sc,
+            &mut vfiles,
+        ));
     }
 
     let source_path = opts.source_file_path.as_deref().map(Path::new);
     let custom_images_dir = opts.images_dir.as_deref().map(Path::new);
     let mut resolver = VaultImageResolver::new(source_path, custom_images_dir, is_rtl);
-    let mut vfiles: HashMap<String, Vec<u8>> = HashMap::new();
 
     let (body_typst, toc_entry_count) =
         markdown_to_typst_body(markdown, opts, theme, &mut resolver, &mut vfiles, is_rtl);

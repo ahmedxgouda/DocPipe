@@ -14,6 +14,7 @@ static EMBEDDED_FONT_BYTES: &[&[u8]] = &[
     include_bytes!("../../assets/fonts/Amiri-Regular.ttf"),
     include_bytes!("../../assets/fonts/Amiri-Bold.ttf"),
     include_bytes!("../../assets/fonts/Amiri-Italic.ttf"),
+    include_bytes!("../../assets/fonts/Amiri-BoldItalic.ttf"),
     include_bytes!("../../assets/fonts/AmiriQuran.ttf"),
     include_bytes!("../../assets/fonts/NotoKufiArabic-Regular.ttf"),
     include_bytes!("../../assets/fonts/NotoKufiArabic-Bold.ttf"),

@@ -7,6 +7,7 @@ import React, {
 } from "react";
 import { useAnkiConnection } from "@/hooks/useAnkiConnection";
 import { useCanvasItems } from "@/hooks/useCanvasItems";
+import { useCustomCoverPreview } from "@/hooks/useCustomCoverPreview";
 import { useFileIngestion } from "@/hooks/useFileIngestion";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { useMarkdownLayout } from "@/hooks/useMarkdownLayout";
@@ -152,6 +153,10 @@ export const PipelineProvider: React.FC<{ children: React.ReactNode }> = ({
     prefs.markdownOpts
   );
 
+  const customCoverPreviewUrl = useCustomCoverPreview(
+    prefs.markdownOpts.customCoverImage
+  );
+
   const { setPreset } = prefs;
   const selectPreset = useCallback(
     (next: PipelinePreset) => {
@@ -221,6 +226,7 @@ export const PipelineProvider: React.FC<{ children: React.ReactNode }> = ({
     markdownText,
     setMarkdownText,
     markdownFilePath,
+    customCoverPreviewUrl,
     lastPdfResult,
     tocPages,
     estimatedMdPages,
@@ -264,6 +270,7 @@ export const PipelineProvider: React.FC<{ children: React.ReactNode }> = ({
     triggerFileBrowser: ingestion.triggerFileBrowser,
     loadSampleMarkdown: ingestion.handleLoadSampleMarkdown,
     browseImagesDir: ingestion.handleBrowseImagesDir,
+    browseCoverImage: ingestion.handleBrowseCoverImage,
     shortcutsOpen,
     setShortcutsOpen,
     missingImages,

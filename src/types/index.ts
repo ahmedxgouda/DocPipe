@@ -1,4 +1,5 @@
 export type { CenterView } from "./center-view";
+export type { CoverImageFit } from "./cover-image-fit";
 export type { DetectedFileKind } from "./detected-file-kind";
 export type { ImageFormat } from "./image-format";
 export type { ImageTransformOp } from "./image-transform-op";

@@ -12,9 +12,11 @@ export interface LeftSidebarProps {
   // Markdown
   markdownFilePath: string | null;
   markdownOpts: MarkdownOptions;
+  customCoverPreviewUrl: string | null;
   onMarkdownOptsChange: (next: MarkdownOptions) => void;
   onBrowseMarkdown: () => void;
   onBrowseImagesDir: () => void;
+  onBrowseCoverImage: () => void;
   onLoadSampleMarkdown: (lang: "ar" | "en") => void;
   // PDF
   pdfMeta: PdfMetadata | null;

@@ -50,24 +50,24 @@ pub struct ThemeTypography {
 }
 
 impl ThemeTypography {
-    /// Default typography preset for Arabic / RTL book themes.
+    /// Default typography preset for Arabic / RTL classical Islamic book themes.
     pub const ARABIC: Self = Self {
         body_font: "\"Amiri\", \"DejaVu Sans\"",
-        heading_font: "\"Noto Kufi Arabic\", \"Amiri\", \"DejaVu Sans\"",
-        body_base_pt: 10.5,
+        heading_font: "\"Amiri\", \"DejaVu Sans\"",
+        body_base_pt: 11.2,
         justify: true,
-        leading: "0.85em",
-        par_spacing: "0.95em",
+        leading: "0.90em",
+        par_spacing: "0.98em",
         list_spacing: "1.25em",
         list_sub_above: "1.1em",
         list_sub_below: "0.85em",
-        heading_word_spacing: "62%",
+        heading_word_spacing: "100%",
     };
 
     /// Default typography preset for Latin / LTR document themes.
     pub const LATIN: Self = Self {
         body_font: "\"DejaVu Sans\", \"Amiri\"",
-        heading_font: "\"DejaVu Sans\", \"Noto Kufi Arabic\"",
+        heading_font: "\"DejaVu Sans\", \"Amiri\"",
         body_base_pt: 10.2,
         justify: false,
         leading: "0.68em",

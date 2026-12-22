@@ -37,6 +37,7 @@ export interface PipelineContextValue {
   markdownText: string;
   setMarkdownText: (text: string) => void;
   markdownFilePath: string | null;
+  customCoverPreviewUrl: string | null;
   lastPdfResult: MarkdownPdfResult | null;
   tocPages: number[] | undefined;
   estimatedMdPages: number;
@@ -94,6 +95,7 @@ export interface PipelineContextValue {
   ) => Promise<void>;
   loadSampleMarkdown: (lang: "ar" | "en") => void;
   browseImagesDir: () => Promise<void>;
+  browseCoverImage: () => Promise<void>;
 
   // Dialogs
   shortcutsOpen: boolean;

@@ -14,6 +14,7 @@ import {
   Type,
   X,
 } from "lucide-react";
+import { CoverSettingsCard } from "@/components/CoverSettingsCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -61,9 +62,11 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   uiLocale,
   markdownFilePath,
   markdownOpts,
+  customCoverPreviewUrl,
   onMarkdownOptsChange,
   onBrowseMarkdown,
   onBrowseImagesDir,
+  onBrowseCoverImage,
   onLoadSampleMarkdown,
   pdfMeta,
   pageRange,
@@ -486,6 +489,17 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                   }
                 />
               </div>
+
+              {markdownOpts.includeCover && (
+                <CoverSettingsCard
+                  uiLocale={uiLocale}
+                  markdownOpts={markdownOpts}
+                  customCoverPreviewUrl={customCoverPreviewUrl}
+                  onMarkdownOptsChange={onMarkdownOptsChange}
+                  onBrowseCoverImage={onBrowseCoverImage}
+                  isRunning={isRunning}
+                />
+              )}
 
               <div className="flex items-center justify-between gap-2">
                 <div>

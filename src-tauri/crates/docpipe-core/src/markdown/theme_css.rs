@@ -215,44 +215,61 @@ html, body {{ margin: 0; padding: 0; }}
   color: {cover_desc};
   overflow: hidden;
 }}
-.cover-frame {{
-  box-sizing: border-box;
+.cover-ornament-bg {{
   position: absolute;
-  top: 11mm;
-  left: 11mm;
-  right: 11mm;
-  bottom: 11mm;
-  border: 1.4mm double {cover_border};
-  border-radius: 2mm;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }}
-.cover-frame::before, .cover-frame::after {{
-  content: "";
+.cover-ornament-bg svg {{
+  width: 100%;
+  height: 100%;
+  display: block;
+}}
+.custom-cover-img {{
   position: absolute;
-  left: 50%;
-  width: 10px;
-  height: 10px;
-  background: {cover_border};
-  transform: translateX(-50%) rotate(45deg);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: 0;
+  display: block;
 }}
-.cover-frame::before {{ top: 14mm; }}
-.cover-frame::after  {{ bottom: 14mm; }}
-.cover-content {{
+.custom-cover-img.fit-cover {{ object-fit: cover; }}
+.custom-cover-img.fit-contain {{ object-fit: contain; }}
+.cover-overlay-card {{
   position: absolute;
   top: 50%;
-  left: 8mm;
-  right: 8mm;
+  left: 11%;
+  right: 11%;
   transform: translateY(-50%);
   text-align: center;
   direction: {dir_css};
+  background: {cover_bg};
+  opacity: 0.92;
+  border: 1.5pt solid {cover_border};
+  border-radius: 3mm;
+  padding: 8mm 9mm;
+}}
+.cover-content {{
+  position: absolute;
+  top: 50%;
+  left: 14%;
+  right: 14%;
+  transform: translateY(-50%);
+  text-align: center;
+  direction: {dir_css};
+  z-index: 2;
 }}
 .cover-kicker {{
   display: block;
-  font-family: "Amiri", "Noto Kufi Arabic", serif;
+  font-family: "Amiri Quran", "Amiri", serif;
   font-size: {kicker_pt};
   color: {cover_border};
   text-align: center;
   line-height: 1.5;
-  margin: 0 0 9mm;
+  margin: 0 0 5mm;
 }}
 .cover-title {{
   display: block;
@@ -260,41 +277,28 @@ html, body {{ margin: 0; padding: 0; }}
   font-size: {cover_title_pt};
   font-weight: bold;
   color: {cover_title};
-  line-height: 1.48;
-  margin: 0 4mm;
+  line-height: 1.52;
+  margin: 4mm 2mm;
   text-align: center;
   overflow-wrap: break-word;
 }}
-.cover-divider {{
+.cover-divider-svg {{
   display: block;
-  text-align: center;
-  margin: 9mm 0;
-  white-space: nowrap;
-  line-height: 1;
+  width: 76%;
+  margin: 2mm auto;
 }}
-.cover-divider .line {{
-  display: inline-block;
-  width: 24mm;
-  vertical-align: middle;
-  border-top: 1px solid {cover_border};
-  height: 0;
-}}
-.cover-divider .diamond {{
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  background: {cover_border};
-  transform: rotate(45deg);
-  margin: 0 5mm;
-  vertical-align: middle;
+.cover-divider-svg svg {{
+  width: 100%;
+  height: auto;
+  display: block;
 }}
 .cover-description {{
   display: block;
   font-family: {body_font}, serif;
   font-size: {cover_desc_pt};
   color: {cover_desc};
-  line-height: 1.9;
-  margin: 0 6mm;
+  line-height: 1.85;
+  margin: 4mm 4mm 0;
   text-align: center;
   overflow-wrap: break-word;
 }}
@@ -383,9 +387,9 @@ img {{ max-width: 100%; height: auto; display: block; margin: 3.5mm auto; border
         body_font = typo.body_font,
         heading_font = typo.heading_font,
         hdr_pt = pt(8.5, sc),
-        kicker_pt = pt(21.0, cover_sc),
-        cover_title_pt = pt(24.0, cover_sc),
-        cover_desc_pt = pt(12.0, cover_sc),
+        kicker_pt = pt(20.5, cover_sc),
+        cover_title_pt = pt(29.0, cover_sc),
+        cover_desc_pt = pt(12.5, cover_sc),
         toc_title_pt = pt(18.5, sc),
         toc_l2_pt = pt(11.5, sc),
         toc_l3_pt = pt(10.5, sc),

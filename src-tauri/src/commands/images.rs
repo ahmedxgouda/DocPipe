@@ -1,7 +1,9 @@
 use super::cancel_state::{
     map_err, run_blocking_cancellable, PipelineCancelState, EVENT_IMAGE_READY, EVENT_STAGE_PROGRESS,
 };
-use docpipe_core::image_ops::{load_page_image_from_file, transform_image_file};
+use docpipe_core::image_ops::{
+    encode_image_file_preview_data_url, load_page_image_from_file, transform_image_file,
+};
 use docpipe_core::page_range::extract_sort_key;
 use docpipe_core::{ImageReadyEvent, ImageTransformOp, PageImage, PipelineStage, StageProgressEvent};
 use tauri::{AppHandle, Emitter, State};
@@ -101,4 +103,13 @@ pub async fn transform_image(
         Ok(img)
     })
     .await
+}
+
+#[tauri::command]
+pub async fn read_image_data_url(path: String) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || {
+        encode_image_file_preview_data_url(std::path::Path::new(&path), 1400).map_err(map_err)
+    })
+    .await
+    .map_err(map_err)?
 }

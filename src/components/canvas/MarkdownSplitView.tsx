@@ -10,19 +10,27 @@ export const MarkdownSplitView: React.FC<MarkdownSplitViewProps> = ({
   markdownText,
   onMarkdownTextChange,
   markdownOpts,
+  customCoverPreviewUrl,
   tocPages,
   tocHeadingCount,
 }) => {
   const t = TRANSLATIONS[uiLocale];
 
   const previewHtml = useMemo(
-    () => buildPreviewHtml(markdownText, markdownOpts, tocPages),
-    [markdownText, markdownOpts, tocPages]
+    () =>
+      buildPreviewHtml(
+        markdownText,
+        markdownOpts,
+        tocPages,
+        customCoverPreviewUrl
+      ),
+    [markdownText, markdownOpts, tocPages, customCoverPreviewUrl]
   );
 
   // Explicit layout key guarantees WebKitGTK / Tauri WebView repaints immediately on ANY layout change
   const tocPagesKey = markdownOpts.includeToc ? (tocPages?.join(",") ?? "") : "";
-  const previewLayoutKey = `${markdownOpts.theme}-${markdownOpts.pageSize}-${markdownOpts.margins}-${markdownOpts.fontScale}-${markdownOpts.rtl}-${markdownOpts.includeCover}-${markdownOpts.includeToc}-${markdownOpts.dropFirstH1}-${markdownOpts.title}-${markdownOpts.description}-${tocPagesKey}`;
+  const coverKey = `${markdownOpts.includeCover}-${markdownOpts.customCoverImage ?? ""}-${markdownOpts.customCoverFit}-${markdownOpts.customCoverOverlayText}-${customCoverPreviewUrl ? customCoverPreviewUrl.length : 0}`;
+  const previewLayoutKey = `${markdownOpts.theme}-${markdownOpts.pageSize}-${markdownOpts.margins}-${markdownOpts.fontScale}-${markdownOpts.rtl}-${coverKey}-${markdownOpts.includeToc}-${markdownOpts.dropFirstH1}-${markdownOpts.title}-${markdownOpts.description}-${tocPagesKey}`;
 
   const effectivePct = Math.round(
     getPageSizeFactor(markdownOpts.pageSize) *

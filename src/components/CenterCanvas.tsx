@@ -16,6 +16,7 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
   markdownText,
   onMarkdownTextChange,
   markdownOpts,
+  customCoverPreviewUrl,
   tocPages,
   lastPdfResult,
   onContinueToImages,
@@ -106,6 +107,7 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
           markdownText={markdownText}
           onMarkdownTextChange={onMarkdownTextChange}
           markdownOpts={markdownOpts}
+          customCoverPreviewUrl={customCoverPreviewUrl}
           tocPages={tocPages}
           tocHeadingCount={tocHeadingCount}
         />

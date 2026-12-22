@@ -8,9 +8,11 @@ export const WorkbenchSidebar: React.FC = () => {
     uiLocale,
     markdownFilePath,
     markdownOpts,
+    customCoverPreviewUrl,
     setMarkdownOpts,
     triggerFileBrowser,
     browseImagesDir,
+    browseCoverImage,
     loadSampleMarkdown,
     pdfMeta,
     pageRange,
@@ -33,9 +35,11 @@ export const WorkbenchSidebar: React.FC = () => {
       uiLocale={uiLocale}
       markdownFilePath={markdownFilePath}
       markdownOpts={markdownOpts}
+      customCoverPreviewUrl={customCoverPreviewUrl}
       onMarkdownOptsChange={setMarkdownOpts}
       onBrowseMarkdown={() => triggerFileBrowser("markdown")}
       onBrowseImagesDir={browseImagesDir}
+      onBrowseCoverImage={browseCoverImage}
       onLoadSampleMarkdown={loadSampleMarkdown}
       pdfMeta={pdfMeta}
       pageRange={pageRange}

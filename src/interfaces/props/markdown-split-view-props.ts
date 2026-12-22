@@ -6,6 +6,7 @@ export interface MarkdownSplitViewProps {
   markdownText: string;
   onMarkdownTextChange: (text: string) => void;
   markdownOpts: MarkdownOptions;
+  customCoverPreviewUrl: string | null;
   tocPages?: number[];
   tocHeadingCount: number;
 }

@@ -17,6 +17,7 @@ pub mod arabic_midnight;
 pub mod arabic_olive_dark;
 pub mod arabic_parchment;
 pub mod compact_study_sheet;
+pub mod islamic_cover;
 pub mod minimal_dark;
 pub mod spec;
 

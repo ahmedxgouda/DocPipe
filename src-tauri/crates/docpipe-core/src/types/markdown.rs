@@ -69,6 +69,19 @@ impl PageMargins {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum CoverImageFit {
+    Cover,
+    Contain,
+}
+
+impl Default for CoverImageFit {
+    fn default() -> Self {
+        Self::Cover
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MarkdownOptions {
@@ -81,6 +94,12 @@ pub struct MarkdownOptions {
     pub font_scale: f32,
     pub rtl: bool,
     pub include_cover: bool,
+    #[serde(default)]
+    pub custom_cover_image: Option<String>,
+    #[serde(default)]
+    pub custom_cover_fit: CoverImageFit,
+    #[serde(default)]
+    pub custom_cover_overlay_text: bool,
     pub include_toc: bool,
     pub drop_first_h1: bool,
     pub source_file_path: Option<String>,
@@ -103,6 +122,9 @@ impl Default for MarkdownOptions {
             font_scale: 1.0,
             rtl: true,
             include_cover: true,
+            custom_cover_image: None,
+            custom_cover_fit: CoverImageFit::Cover,
+            custom_cover_overlay_text: false,
             include_toc: true,
             drop_first_h1: true,
             source_file_path: None,

@@ -1,7 +1,7 @@
 use super::template::build_typst_document;
 use super::{measure_markdown_layout, render_markdown_to_pdf_typst};
 use crate::themes::{resolve_theme, ALL_THEMES};
-use crate::types::{MarkdownOptions, PageMargins, PageSize, PdfTheme};
+use crate::types::{CoverImageFit, MarkdownOptions, PageMargins, PageSize, PdfTheme};
 
 #[test]
 fn theme_registry_resolves_all_builtin_themes_consistently() {
@@ -62,19 +62,89 @@ fn cover_page_font_sizes_ignore_user_font_scale() {
         ..base_opts.clone()
     };
 
-    let small_doc = build_typst_document(md, &base_opts, true).source;
-    let large_doc = build_typst_document(md, &large_opts, true).source;
+    let small_doc = build_typst_document(md, &base_opts, true);
+    let large_doc = build_typst_document(md, &large_opts, true);
 
-    // Body text scales with user font_scale (10.5 * 0.8 = 8.40pt vs 10.5 * 1.8 = 18.90pt)
-    assert!(small_doc.contains("size: 8.40pt"));
-    assert!(large_doc.contains("size: 18.90pt"));
+    // Body text scales with user font_scale (11.2 * 0.8 = 8.96pt vs 11.2 * 1.8 = 20.16pt)
+    assert!(small_doc.source.contains("size: 8.96pt"));
+    assert!(large_doc.source.contains("size: 20.16pt"));
 
-    // Cover page sizes remain pinned to page_size_scale (A5 = 1.0 -> 21.00pt, 23.00pt, 12.00pt)
-    for doc in [&small_doc, &large_doc] {
-        assert!(doc.contains("size: 21.00pt, fill: rgb(\"#d4a84f\")"));
-        assert!(doc.contains("size: 23.00pt, weight: \"bold\""));
-        assert!(doc.contains("size: 12.00pt, fill: rgb(\"#f5ebda\")"));
+    // Built-in cover uses Islamic ornamental SVGs and classical Amiri font
+    for built in [&small_doc, &large_doc] {
+        assert!(built.vfiles.contains_key("docpipe_cover_frame.svg"));
+        assert!(built.vfiles.contains_key("docpipe_cover_divider.svg"));
+        assert!(built
+            .source
+            .contains("font: (\"Amiri\", \"DejaVu Sans\"), size: 29.00pt, weight: \"bold\""));
+        assert!(built
+            .source
+            .contains("font: (\"Amiri Quran\", \"Amiri\"), size: 20.50pt, fill: rgb(\"#d4a84f\")"));
+        assert!(built
+            .source
+            .contains("size: 12.50pt, fill: rgb(\"#f5ebda\")"));
     }
+}
+
+#[test]
+fn renders_custom_cover_image_modes_and_falls_back_when_missing() {
+    let dir = tempfile::tempdir().unwrap();
+    let cover_png = dir.path().join("my_cover.png");
+    let img = image::RgbaImage::from_pixel(300, 420, image::Rgba([18, 58, 44, 255]));
+    img.save(&cover_png).unwrap();
+
+    let md = "## الفصل الأول\n\nمحتوى الكتاب.\n";
+
+    // 1. Custom cover (cover fit, no overlay)
+    let opts_cover = MarkdownOptions {
+        title: "كتاب النحو الواضح".to_string(),
+        description: "شرح ميسر".to_string(),
+        theme: PdfTheme::ArabicBook,
+        page_size: PageSize::A5,
+        include_cover: true,
+        custom_cover_image: Some(cover_png.to_string_lossy().to_string()),
+        custom_cover_fit: CoverImageFit::Cover,
+        custom_cover_overlay_text: false,
+        include_toc: true,
+        rtl: true,
+        ..Default::default()
+    };
+    let built = build_typst_document(md, &opts_cover, true);
+    assert!(built.vfiles.contains_key("docpipe_custom_cover.png"));
+    assert!(built
+        .source
+        .contains("image(\"docpipe_custom_cover.png\", width: 100%, height: 100%, fit: \"cover\")"));
+    assert!(!built.source.contains("transparentize"));
+
+    let out_pdf = dir.path().join("custom_cover.pdf");
+    let rendered = render_markdown_to_pdf_typst(md, &opts_cover, &out_pdf, String::new()).unwrap();
+    assert_eq!(rendered.front_matter_pages, 2);
+    assert_eq!(rendered.body_start_page, 3);
+
+    // 2. Custom cover (contain fit + Islamic framed text overlay)
+    let opts_overlay = MarkdownOptions {
+        custom_cover_fit: CoverImageFit::Contain,
+        custom_cover_overlay_text: true,
+        ..opts_cover.clone()
+    };
+    let built_overlay = build_typst_document(md, &opts_overlay, true);
+    assert!(built_overlay.source.contains("fit: \"contain\""));
+    assert!(built_overlay.source.contains("transparentize(18%)"));
+    assert!(built_overlay.vfiles.contains_key("docpipe_cover_divider.svg"));
+
+    let out_overlay_pdf = dir.path().join("custom_cover_overlay.pdf");
+    let rendered_overlay =
+        render_markdown_to_pdf_typst(md, &opts_overlay, &out_overlay_pdf, String::new()).unwrap();
+    assert_eq!(rendered_overlay.front_matter_pages, 2);
+
+    // 3. Missing custom cover path falls back gracefully to built-in Islamic cover
+    let opts_missing = MarkdownOptions {
+        custom_cover_image: Some(dir.path().join("does_not_exist.png").to_string_lossy().to_string()),
+        ..opts_cover
+    };
+    let built_fallback = build_typst_document(md, &opts_missing, true);
+    assert!(built_fallback.vfiles.contains_key("docpipe_cover_frame.svg"));
+    let out_fallback_pdf = dir.path().join("fallback_cover.pdf");
+    render_markdown_to_pdf_typst(md, &opts_missing, &out_fallback_pdf, String::new()).unwrap();
 }
 
 #[test]

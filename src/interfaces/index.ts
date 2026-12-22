@@ -39,6 +39,7 @@ export type { CanvasLightboxDialogProps } from "./props/canvas-lightbox-dialog-p
 export type { CanvasPageCardProps } from "./props/canvas-page-card-props";
 export type { CanvasToolbarProps } from "./props/canvas-toolbar-props";
 export type { CenterCanvasProps } from "./props/center-canvas-props";
+export type { CoverSettingsCardProps } from "./props/cover-settings-card-props";
 export type { HeaderPipelineBarProps } from "./props/header-pipeline-bar-props";
 export type { InputProps } from "./props/input-props";
 export type { LeftSidebarProps } from "./props/left-sidebar-props";

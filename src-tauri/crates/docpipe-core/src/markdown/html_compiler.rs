@@ -6,8 +6,11 @@ use super::obsidian::{
 };
 use super::theme_css::build_theme_css;
 use super::toc::{add_heading_ids, build_toc_html, TocEntry};
+use crate::themes::islamic_cover::{
+    build_islamic_cover_frame_svg, build_islamic_divider_svg, load_custom_cover_data_url,
+};
 use crate::themes::resolve_theme;
-use crate::types::MarkdownOptions;
+use crate::types::{CoverImageFit, MarkdownOptions};
 use pulldown_cmark::{html, Options, Parser};
 use regex::Regex;
 use std::path::Path;
@@ -80,24 +83,62 @@ fn compile_markdown_with_missing(
         } else {
             ""
         };
-        format!(
-            r#"<section class="cover">
-  <div class="cover-frame">
-    <div class="cover-content">
-      {kicker}
-      <div class="cover-title">{}</div>
-      <div class="cover-divider">
-        <span class="line"></span>
-        <span class="diamond"></span>
-        <span class="line"></span>
-      </div>
-      <div class="cover-description">{}</div>
-    </div>
+        let desc_html = if opts.description.trim().is_empty() {
+            String::new()
+        } else {
+            format!(
+                r#"<div class="cover-description">{}</div>"#,
+                escape_html(opts.description.trim())
+            )
+        };
+        let divider_svg = build_islamic_divider_svg(theme.colors.cover_border);
+
+        let custom_data_url = opts
+            .custom_cover_image
+            .as_deref()
+            .and_then(load_custom_cover_data_url);
+
+        if let Some(data_url) = custom_data_url {
+            let fit_cls = match opts.custom_cover_fit {
+                CoverImageFit::Cover => "fit-cover",
+                CoverImageFit::Contain => "fit-contain",
+            };
+            let overlay = if opts.custom_cover_overlay_text {
+                format!(
+                    r#"<div class="cover-overlay-card">
+    {kicker}
+    <div class="cover-title">{}</div>
+    <div class="cover-divider-svg">{divider_svg}</div>
+    {desc_html}
+  </div>"#,
+                    escape_html(&opts.title)
+                )
+            } else {
+                String::new()
+            };
+            format!(
+                r#"<section class="cover custom-cover">
+  <img class="custom-cover-img {fit_cls}" src="{data_url}" alt="{}" />
+  {overlay}
+</section>"#,
+                escape_html(&opts.title)
+            )
+        } else {
+            let frame_svg = build_islamic_cover_frame_svg(&theme.colors, opts.page_size);
+            format!(
+                r#"<section class="cover">
+  <div class="cover-ornament-bg">{frame_svg}</div>
+  <div class="cover-content">
+    {kicker}
+    <div class="cover-divider-svg">{divider_svg}</div>
+    <div class="cover-title">{}</div>
+    <div class="cover-divider-svg">{divider_svg}</div>
+    {desc_html}
   </div>
 </section>"#,
-            escape_html(&opts.title),
-            escape_html(&opts.description)
-        )
+                escape_html(&opts.title)
+            )
+        }
     } else {
         String::new()
     };

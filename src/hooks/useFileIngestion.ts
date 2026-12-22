@@ -474,10 +474,58 @@ export function useFileIngestion({
     uiLocale,
   ]);
 
+  const handleBrowseCoverImage = useCallback(async () => {
+    if (isTauriRuntime()) {
+      const picked = await pickFilesDialog("cover");
+      if (!picked.length) return;
+      const coverPath = picked[0];
+      setMarkdownOpts((prev) => ({
+        ...prev,
+        includeCover: true,
+        customCoverImage: coverPath,
+      }));
+      const name = coverPath.split(/[\\/]/).pop() || coverPath;
+      notify(
+        "success",
+        uiLocale === "ar"
+          ? `تم اختيار صورة الغلاف: ${name}`
+          : `Custom cover selected: ${name}`
+      );
+      return;
+    }
+
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/png,image/jpeg,image/webp,image/svg+xml";
+    input.onchange = () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = String(reader.result || "");
+        if (!dataUrl) return;
+        setMarkdownOpts((prev) => ({
+          ...prev,
+          includeCover: true,
+          customCoverImage: dataUrl,
+        }));
+        notify(
+          "success",
+          uiLocale === "ar"
+            ? `تم اختيار صورة الغلاف: ${file.name}`
+            : `Custom cover selected: ${file.name}`
+        );
+      };
+      reader.readAsDataURL(file);
+    };
+    input.click();
+  }, [notify, setMarkdownOpts, uiLocale]);
+
   return {
     handleBrowserFileDrop,
     handleLoadSampleMarkdown,
     triggerFileBrowser,
     handleBrowseImagesDir,
+    handleBrowseCoverImage,
   };
 }

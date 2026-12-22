@@ -11,6 +11,7 @@ export const WorkbenchCanvas: React.FC = () => {
     markdownText,
     setMarkdownText,
     markdownOpts,
+    customCoverPreviewUrl,
     tocPages,
     lastPdfResult,
     continueToImages,
@@ -42,6 +43,7 @@ export const WorkbenchCanvas: React.FC = () => {
       markdownText={markdownText}
       onMarkdownTextChange={setMarkdownText}
       markdownOpts={markdownOpts}
+      customCoverPreviewUrl={customCoverPreviewUrl}
       tocPages={tocPages}
       lastPdfResult={lastPdfResult}
       onContinueToImages={continueToImages}
