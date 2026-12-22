@@ -26,12 +26,13 @@ Choose a preset or simply drop a `.md`, `.pdf`, or image file (`.png`, `.jpg`, `
 ## Key Features
 
 ### Pure-Rust Document Engine
-- **Embedded Typst PDF Compiler:** Renders Markdown to paginated PDFs via `typst` and `typst-pdf` with bundled open-source Arabic (`Amiri`, `Amiri Quran`, `Noto Kufi Arabic`) and Latin/Monospace (`DejaVu Sans`, `DejaVu Sans Mono`) fonts.
+- **Embedded Typst PDF Compiler:** Renders Markdown to paginated PDFs via `typst` and `typst-pdf` with bundled open-source classical Islamic book Arabic fonts (`Amiri` Regular/Bold/Italic/BoldItalic, `Amiri Quran`, `Noto Kufi Arabic`) and Latin/Monospace (`DejaVu Sans`, `DejaVu Sans Mono`) fonts.
 - **Built-in PDF Rasterizer & Image Tools:** Inspects and renders PDF pages natively with `hayro` and `image`, supporting custom DPI, PNG/WebP output, max-width resizing, 90° rotation, and automatic whitespace margin cropping.
 
 ### Obsidian & Book Publishing
-- **Five Built-in Themes:** **Arabic Book (RTL)** and **Arabic Book Dark (RTL)** alongside **Academic Clean**, **Minimal Dark**, and **Compact Study Sheet**.
-- **Book Structure & Syntax:** Full-bleed decorative covers, auto-generated Table of Contents (`فهرس المحتويات`) with exact page numbers, `> [!quran]` callouts, 23+ Obsidian callouts, `==highlights==`, `[[wikilinks]]`, `%%comments%%`, and YAML frontmatter stripping.
+- **Ten Built-in Themes:** Seven Arabic RTL themes with classical **Amiri** Islamic book typography (**Arabic Book**, **Arabic Book Dark**, **Arabic Parchment**, **Arabic Andalus**, **Arabic Crimson**, **Arabic Midnight**, and **Arabic Olive Dark**) alongside three Latin themes (**Academic Clean**, **Minimal Dark**, and **Compact Study Sheet**).
+- **Illuminated Islamic & Custom Covers:** Built-in vector Islamic ornamental cover (Rub el Hizb geometric lattice, gilded triple border, arabesque corner medallions, Taj arch finials, and `Amiri Quran` Basmala), or choose your own custom cover image (`PNG`, `JPG`, `WebP`, `SVG`) with **Fill Page** / **Fit Whole** sizing and an optional framed title & subtitle overlay.
+- **Book Structure & Syntax:** Auto-generated Table of Contents (`فهرس المحتويات`) with exact page numbers, `> [!quran]` callouts, 23+ Obsidian callouts, `==highlights==`, `[[wikilinks]]`, `%%comments%%`, and YAML frontmatter stripping.
 - **Smart Asset & Page Handling:** Automatically locates pasted images (`<md_dir>` → `./images` → custom folder → Obsidian vault) and excludes Cover & Index pages when moving from PDF to Anki.
 
 ### Anki Integration & Workflow Control

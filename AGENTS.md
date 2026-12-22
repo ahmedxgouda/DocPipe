@@ -28,18 +28,19 @@ All core document processing is **100% pure Rust** inside `docpipe-core` with **
     - `useAnkiConnection.ts` — Live AnkiConnect polling, metadata, and deck creation.
     - `usePipelineExecution.ts` — Per-run `runId` + `AbortController` cancellation, progress, and status banner notifications.
     - `useMarkdownLayout.ts` — Debounced Typst layout measurement (`measure_markdown_layout`) with fallback estimation.
+    - `useCustomCoverPreview.ts` — Resolves custom cover paths or data URLs into preview-safe `data:` URIs.
     - `useCanvasItems.ts` — Selection state, card caption edits, and single/batch image transforms.
     - `usePipelineActions.ts` — PDF rasterization, MD→PDF→Anki orchestration, and AnkiConnect / `.apkg` delivery.
     - `useFileIngestion.ts` — Native/browser file drop, file dialogs, sample Markdown loaders, and Tauri backend event subscriptions.
     - `useKeyboardShortcuts.ts` — Global shortcuts (`Ctrl+Enter`, `Esc`, `?`, `Alt+1–4`, `Space`, arrow keys).
   - `src/components/workbench/` — Single-responsibility identity components connecting `PipelineContext` to layout regions (`WorkbenchShell`, `WorkbenchHeader`, `WorkbenchSidebar`, `WorkbenchCanvas`, `WorkbenchCardQueue`, `WorkbenchFooter`, `WorkbenchDialogs`).
   - `src/components/HeaderPipelineBar.tsx` — Brand bar, interactive 4-stage pipeline flow, live progress + inline Cancel button, preset pills, locale (`EN`/`عربي`) & theme toggles.
-  - `src/components/LeftSidebar.tsx` — Adaptive per-stage controls (Markdown, PDF, Images, Anki).
+  - `src/components/LeftSidebar.tsx` & `src/components/CoverSettingsCard.tsx` — Adaptive per-stage controls (Markdown, PDF, Images, Anki) and built-in/custom cover image controls.
   - `src/components/CenterCanvas.tsx` & `src/components/canvas/` — Canvas orchestrator delegating each view and overlay to dedicated components (`CanvasEmptyView`, `MarkdownSplitView`, `PagesGridView`, `CanvasPageCard`, `CanvasGridActionBar`, `CanvasToolbar`, `CanvasDropOverlay`, `CanvasLightboxDialog`).
   - `src/components/RightCardQueue.tsx` — Selected Anki cards rail and inline front/back caption editors.
   - `src/components/BottomStatusBar.tsx` — AnkiConnect live status, notifications, shortcut hints, and adaptive primary CTA / Cancel Pipeline button.
   - `src/components/ui/` — Reusable Radix/Tailwind primitives (`switch.tsx`, `button.tsx`, `input.tsx`, `select.tsx`, `slider.tsx`, `dialog.tsx`, etc.).
-  - `src/lib/markdown-preview.ts` — Live HTML preview builder, theme CSS, sample Markdown, and content-aware fallback layout estimator.
+  - `src/lib/markdown-preview.ts` & `src/lib/islamic-cover-svg.ts` — Live HTML preview builder, theme CSS, vector Islamic cover ornaments, sample Markdown, and content-aware fallback layout estimator.
   - `src/lib/canvas-items.ts` — `pageImageToCanvasItem` mapper and browser-preview canvas transform fallback.
   - `src/lib/tauri-api.ts` — Typed Tauri `invoke` / `listen` wrappers with `cancelPipeline`, `PipelineCallControl` (`runId` + `AbortSignal`), and browser-preview fallbacks.
   - `src/lib/i18n.ts` — Complete English (`en`) and Arabic (`ar`) UI translations.
@@ -53,12 +54,12 @@ All core document processing is **100% pure Rust** inside `docpipe-core` with **
     - `cancel_state.rs` — `PipelineCancelState`, `run_blocking_cancellable`, `cancel_pipeline`, session dir helpers, and `pipeline://stage-progress` / `pipeline://image-ready` constants.
     - `markdown.rs` — `read_text_file`, `render_markdown_preview`, `check_missing_markdown_images`, `measure_markdown_layout`, and `export_markdown_to_pdf` (with smooth phase progress ticker).
     - `pdf.rs` — `inspect_pdf_file` and `rasterize_pdf_pages`.
-    - `images.rs` — `import_image_files` and `transform_image`.
+    - `images.rs` — `import_image_files`, `transform_image`, and `read_image_data_url`.
     - `anki.rs` — `check_anki_connection`, `get_anki_metadata`, `create_anki_deck`, `push_cards_to_anki`, and `export_cards_to_apkg`.
     - `preferences.rs` — `load_user_preferences` and `save_user_preferences`.
 - `src-tauri/crates/docpipe-core/` — Pure-Rust core engine:
   - `src/cancel.rs` — Cooperative `CancelToken` (`AtomicBool` + `tokio::sync::watch`) shared across sync and async stages.
-  - `src/themes/` — Modular PDF theme system (`spec.rs` with `ThemeSpec`/`ThemeColors`/`ThemeTypography`/`ThemeLayout`, one file per theme: `arabic_book.rs`, `arabic_book_dark.rs`, `arabic_parchment.rs`, `arabic_andalus.rs`, `arabic_crimson.rs`, `arabic_midnight.rs`, `arabic_olive_dark.rs`, `academic_clean.rs`, `minimal_dark.rs`, `compact_study_sheet.rs`, and `resolve_theme` registry in `mod.rs`).
+  - `src/themes/` — Modular PDF theme system (`spec.rs` with `ThemeSpec`/`ThemeColors`/`ThemeTypography`/`ThemeLayout`, `islamic_cover.rs` for vector Islamic cover ornaments & custom cover loading, one file per theme: `arabic_book.rs`, `arabic_book_dark.rs`, `arabic_parchment.rs`, `arabic_andalus.rs`, `arabic_crimson.rs`, `arabic_midnight.rs`, `arabic_olive_dark.rs`, `academic_clean.rs`, `minimal_dark.rs`, `compact_study_sheet.rs`, and `resolve_theme` registry in `mod.rs`).
   - `src/typst_engine/` — Embedded **Typst 0.15.1** + `typst-pdf` Markdown→PDF compiler (`mod.rs`, `world.rs`, `template.rs`, `markdown_converter.rs`, `markup.rs`, `layout.rs`, `tests.rs`).
   - `src/markdown/` — Obsidian & HTML preview pipeline (`obsidian.rs`, `image_resolver.rs`, `toc.rs`, `theme_css.rs` driven by `themes::resolve_theme`, `html_compiler.rs`, `mod.rs`, `tests.rs`).
   - `src/pdf/` — Pure-Rust PDF inspection (`inspect.rs`) & cancellable streaming rasterization via **hayro** (`rasterize.rs`, `tests.rs`).
@@ -131,3 +132,8 @@ Follow the workspace skill [`.agents/skills/frontend-architecture/SKILL.md`](.ag
 - Keep `src-tauri/crates/docpipe-core/src/types/` and the corresponding models in `src/types/` and `src/interfaces/` strictly aligned (`#[serde(rename_all = "camelCase")]`).
 - Do not introduce external runtime CLI dependencies (keep everything embedded in Rust).
 - Pin all GitHub Actions in `.github/workflows/` to full 40-character commit SHAs with `# vX.Y.Z` version comments so Dependabot can track and update them cleanly.
+
+### 6. Documentation & Versioning Hygiene
+- **Keep `README.md` up to date after each update:** Whenever you add, change, or remove user-facing features, themes, workflows, or commands, update `README.md` in the same change so it always reflects the current app.
+- **Keep `AGENTS.md` in sync:** Update the repository layout or conventions here whenever architecture, modules, or IPC commands change meaningfully.
+- **Synchronized version bumps:** When updating the app version, bump all four version manifests together (`package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, and `src-tauri/crates/docpipe-core/Cargo.toml`) and refresh `src-tauri/Cargo.lock` via `cargo check --manifest-path src-tauri/Cargo.toml`.
