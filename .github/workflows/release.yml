@@ -74,6 +74,20 @@ jobs:
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Prepare Tauri build arguments
+        id: tauri_args
+        shell: bash
+        env:
+          HAS_SIGNING_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+          MATRIX_ARGS: ${{ matrix.args }}
+        run: |
+          if [ "$HAS_SIGNING_KEY" = "true" ]; then
+            echo "args=$MATRIX_ARGS" >> "$GITHUB_OUTPUT"
+          else
+            printf '{"bundle":{"createUpdaterArtifacts":false}}\n' > tauri.unsigned.json
+            echo "args=${MATRIX_ARGS:+$MATRIX_ARGS }--config tauri.unsigned.json" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Build and upload Tauri bundles
         uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1.0.1
         env:
@@ -83,5 +97,5 @@ jobs:
         with:
           releaseId: ${{ github.event.release.id }}
           releaseDraft: false
-          includeUpdaterJson: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
-          args: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' && matrix.args || format('{0} --config {1}', matrix.args, '{"bundle":{"createUpdaterArtifacts":false}}') }}
+          uploadUpdaterJson: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+          args: ${{ steps.tauri_args.outputs.args }}
