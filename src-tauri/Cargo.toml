@@ -4,7 +4,7 @@ resolver = "2"
 
 [package]
 name = "docpipe"
-version = "0.4.1"
+version = "0.4.2"
 description = "DocPipe — Composable Markdown, PDF, Image, and Anki document pipeline"
 authors = ["ahmedxgouda"]
 edition = "2021"
