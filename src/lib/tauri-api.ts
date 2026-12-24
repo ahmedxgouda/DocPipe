@@ -580,10 +580,10 @@ export async function getAppVersion(): Promise<string> {
     try {
       return await invoke<string>("get_app_version");
     } catch {
-      return "0.3.0";
+      return "0.4.0";
     }
   }
-  return "0.3.0";
+  return "0.4.0";
 }
 
 export async function checkLatestReleaseTag(): Promise<AppReleaseInfo> {
