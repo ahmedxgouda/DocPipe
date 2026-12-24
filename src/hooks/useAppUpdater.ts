@@ -9,7 +9,7 @@ const GITHUB_RELEASES_BASE = "https://github.com/ahmedxgouda/DocPipe/releases";
 
 const INITIAL_STATE: AppUpdateState = {
   status: "idle",
-  currentVersion: "0.4.2",
+  currentVersion: "0.4.3",
   latestVersion: null,
   latestTag: null,
   releaseName: null,

@@ -94,6 +94,8 @@ cargo check --manifest-path src-tauri/Cargo.toml
 ```
 
 > **Cargo lock note:** `src-tauri` and `src-tauri/crates/docpipe-core` share `src-tauri/target`. Run `cargo test` and `cargo check` sequentially rather than in parallel to avoid build-directory lock contention.
+>
+> **Node / `pnpm` PATH note:** In non-login shells, version-manager shims (such as `fnm` multishells under `/run/user/...`) may not be on `PATH`. If `pnpm` or `node` is not found, prepend `$HOME/.local/share/fnm/aliases/default/bin` to `PATH` (e.g., `PATH="$HOME/.local/share/fnm/aliases/default/bin:$PATH" pnpm build`) so frontend checks run directly without needing a login shell; otherwise run via a login shell (`bash -lc 'pnpm build'`).
 
 ---
 
