@@ -39,6 +39,7 @@ Choose a preset or simply drop a `.md`, `.pdf`, or image file (`.png`, `.jpg`, `
 - **Live Sync or Offline Export:** Push directly to Anki via AnkiConnect v6 (`http://127.0.0.1:8765`) with SHA-1 media deduplication, or export standalone `.apkg` deck packages offline (`rusqlite` + `zip`).
 - **Instant Cancellation:** Stop any running stage — PDF compilation, page rasterization, image imports/batch transforms, AnkiConnect uploads, or `.apkg` packaging — at any time using the **Cancel** button or `Esc`, with automatic cleanup of partial files.
 - **Bilingual, Resizable & Theme-Aware UI:** Switch live between **English (LTR)** and **Arabic (عربي / RTL)** as well as **Dark** and **Light** modes, and drag the panel dividers to resize the Settings sidebar, Markdown editor, Live PDF preview, and Anki Card Queue (double-click any divider to reset; sizes persist automatically).
+- **Built-in Release Updater:** Checks GitHub Releases / tags for newer versions on startup or on demand from the header bar, and downloads, verifies, installs, and relaunches updates natively via **Tauri Updater** (`tauri-plugin-updater` + `tauri-plugin-process`).
 
 ---
 
@@ -85,6 +86,15 @@ Publishing a Release on GitHub triggers [`.github/workflows/release.yml`](.githu
 - **macOS:** Apple Silicon (`aarch64-apple-darwin`) and Intel (`x86_64-apple-darwin`) — `.dmg` / `.app`
 - **Windows:** x64 (`x86_64-pc-windows-msvc`) — `.msi` / NSIS `.exe`
 - **Linux:** x64 (`ubuntu-22.04`) — `.deb`, `.rpm`, `.AppImage`
+
+### Enabling Signed In-App Updates
+To enable signed one-click in-app updates via `latest.json` on GitHub Releases:
+1. Generate a signing keypair locally (never commit the private key):
+   ```bash
+   pnpm tauri signer generate -w ~/.tauri/docpipe.key
+   ```
+2. Paste the generated public key into `plugins.updater.pubkey` in `src-tauri/tauri.conf.json`.
+3. Add the private key contents as the `TAURI_SIGNING_PRIVATE_KEY` (and optional `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`) repository secret in GitHub Actions. The release workflow will then sign updater bundles and publish `latest.json` automatically on every GitHub Release.
 
 ---
 

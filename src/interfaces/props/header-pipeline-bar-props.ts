@@ -1,3 +1,4 @@
+import type { AppUpdateState } from "@/interfaces/app-update-state";
 import type { StageProgressEvent } from "@/interfaces/stage-progress-event";
 import type { PipelinePreset } from "@/types/pipeline-preset";
 import type { PipelineStage } from "@/types/pipeline-stage";
@@ -17,4 +18,6 @@ export interface HeaderPipelineBarProps {
   progress: StageProgressEvent | null;
   completedStages: Set<PipelineStage>;
   onOpenShortcuts: () => void;
+  updateState: AppUpdateState;
+  onOpenUpdater: () => void;
 }

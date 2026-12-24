@@ -1,6 +1,7 @@
 import React from "react";
 import { MissingImagesDialog } from "@/components/MissingImagesDialog";
 import { ShortcutsDialog } from "@/components/ShortcutsDialog";
+import { UpdateDialog } from "@/components/UpdateDialog";
 import { usePipeline } from "@/context/PipelineContext";
 
 export const WorkbenchDialogs: React.FC = () => {
@@ -13,6 +14,12 @@ export const WorkbenchDialogs: React.FC = () => {
     setMissingDialogOpen,
     browseImagesDir,
     continueExportWithoutMissingImages,
+    updateState,
+    updateDialogOpen,
+    setUpdateDialogOpen,
+    checkForUpdates,
+    installAppUpdate,
+    relaunchApp,
   } = usePipeline();
 
   return (
@@ -30,6 +37,16 @@ export const WorkbenchDialogs: React.FC = () => {
         onSelectFolder={browseImagesDir}
         onContinueAnyway={continueExportWithoutMissingImages}
         onOpenChange={setMissingDialogOpen}
+      />
+
+      <UpdateDialog
+        open={updateDialogOpen}
+        uiLocale={uiLocale}
+        updateState={updateState}
+        onCheckForUpdates={() => void checkForUpdates(false)}
+        onInstallUpdate={() => void installAppUpdate()}
+        onRelaunchApp={() => void relaunchApp()}
+        onOpenChange={setUpdateDialogOpen}
       />
     </>
   );

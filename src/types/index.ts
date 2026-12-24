@@ -11,3 +11,4 @@ export type { PipelineStage } from "./pipeline-stage";
 export type { ResizeOrientation } from "./resize-orientation";
 export type { ThemeMode } from "./theme-mode";
 export type { UiLocale } from "./ui-locale";
+export type { UpdateStatus } from "./update-status";

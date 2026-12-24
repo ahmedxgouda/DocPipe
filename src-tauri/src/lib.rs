@@ -2,10 +2,16 @@ mod commands;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .manage(commands::PipelineCancelState::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
+        .plugin(tauri_plugin_process::init());
+
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+
+    builder
         .invoke_handler(tauri::generate_handler![
             commands::cancel_state::cancel_pipeline,
             commands::anki::check_anki_connection,
@@ -25,6 +31,8 @@ pub fn run() {
             commands::anki::export_cards_to_apkg,
             commands::preferences::load_user_preferences,
             commands::preferences::save_user_preferences,
+            commands::updater::get_app_version,
+            commands::updater::check_latest_release_tag,
         ])
         .run(tauri::generate_context!())
         .expect("error while running DocPipe Tauri application");

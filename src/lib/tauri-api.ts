@@ -9,6 +9,7 @@ import type { AnkiOptions } from "@/interfaces/anki-options";
 import type { AnkiPushSummary } from "@/interfaces/anki-push-summary";
 import type { AnkiStatus } from "@/interfaces/anki-status";
 import type { ApkgExportSummary } from "@/interfaces/apkg-export-summary";
+import type { AppReleaseInfo } from "@/interfaces/app-release-info";
 import type { CardSubmission } from "@/interfaces/card-submission";
 import type { ImageOptions } from "@/interfaces/image-options";
 import type { ImageReadyEvent } from "@/interfaces/image-ready-event";
@@ -571,6 +572,51 @@ export async function exportCardsToApkg(
     cardCount: cards.length,
     sizeBytes: cards.length * 168_000,
     deckName: options.deckName,
+  };
+}
+
+export async function getAppVersion(): Promise<string> {
+  if (isTauriRuntime()) {
+    try {
+      return await invoke<string>("get_app_version");
+    } catch {
+      return "0.3.0";
+    }
+  }
+  return "0.3.0";
+}
+
+export async function checkLatestReleaseTag(): Promise<AppReleaseInfo> {
+  if (isTauriRuntime()) {
+    return invoke<AppReleaseInfo>("check_latest_release_tag");
+  }
+  const currentVersion = await getAppVersion();
+  const resp = await fetch(
+    "https://api.github.com/repos/ahmedxgouda/DocPipe/releases/latest",
+    {
+      headers: { Accept: "application/vnd.github+json" },
+    }
+  );
+  if (!resp.ok) {
+    throw new Error(`GitHub API returned HTTP ${resp.status}`);
+  }
+  const data = (await resp.json()) as {
+    tag_name: string;
+    name?: string | null;
+    body?: string | null;
+    published_at?: string | null;
+    html_url: string;
+  };
+  const latestVersion = data.tag_name.replace(/^v/i, "");
+  return {
+    currentVersion,
+    latestVersion,
+    latestTag: data.tag_name,
+    hasUpdate: latestVersion !== currentVersion,
+    releaseName: data.name || null,
+    releaseNotes: data.body || null,
+    publishedAt: data.published_at || null,
+    releaseUrl: data.html_url,
   };
 }
 

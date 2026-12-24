@@ -34,6 +34,7 @@ All core document processing is **100% pure Rust** inside `docpipe-core` with **
     - `useFileIngestion.ts` — Native/browser file drop, file dialogs, sample Markdown loaders, and Tauri backend event subscriptions.
     - `useKeyboardShortcuts.ts` — Global shortcuts (`Ctrl+Enter`, `Esc`, `?`, `Alt+1–4`, `Space`, arrow keys).
     - `usePanelLayout.ts` — Persisted (`localStorage`) resizable widths/ratios for Settings sidebar, Markdown/PDF split view, and Right Card Queue.
+    - `useAppUpdater.ts` — Checks for newer GitHub release tags and installs signed updates via `@tauri-apps/plugin-updater` + `@tauri-apps/plugin-process`.
   - `src/components/workbench/` — Single-responsibility identity components connecting `PipelineContext` to layout regions (`WorkbenchShell`, `WorkbenchHeader`, `WorkbenchMain`, `WorkbenchSidebar`, `WorkbenchCanvas`, `WorkbenchCardQueue`, `WorkbenchFooter`, `WorkbenchDialogs`).
   - `src/components/HeaderPipelineBar.tsx` — Brand bar, interactive 4-stage pipeline flow, live progress + inline Cancel button, preset pills, locale (`EN`/`عربي`) & theme toggles.
   - `src/components/LeftSidebar.tsx` & `src/components/CoverSettingsCard.tsx` — Adaptive per-stage controls (Markdown, PDF, Images, Anki) and built-in/custom cover image controls.
@@ -58,6 +59,7 @@ All core document processing is **100% pure Rust** inside `docpipe-core` with **
     - `images.rs` — `import_image_files`, `transform_image`, and `read_image_data_url`.
     - `anki.rs` — `check_anki_connection`, `get_anki_metadata`, `create_anki_deck`, `push_cards_to_anki`, and `export_cards_to_apkg`.
     - `preferences.rs` — `load_user_preferences` and `save_user_preferences`.
+    - `updater.rs` — `get_app_version` and `check_latest_release_tag` (GitHub releases/tags semver check alongside `tauri-plugin-updater`).
 - `src-tauri/crates/docpipe-core/` — Pure-Rust core engine:
   - `src/cancel.rs` — Cooperative `CancelToken` (`AtomicBool` + `tokio::sync::watch`) shared across sync and async stages.
   - `src/themes/` — Modular PDF theme system (`spec.rs` with `ThemeSpec`/`ThemeColors`/`ThemeTypography`/`ThemeLayout`, `islamic_cover.rs` for vector Islamic cover ornaments & custom cover loading, one file per theme: `arabic_book.rs`, `arabic_book_dark.rs`, `arabic_parchment.rs`, `arabic_andalus.rs`, `arabic_crimson.rs`, `arabic_midnight.rs`, `arabic_olive_dark.rs`, `academic_clean.rs`, `editorial_serif.rs`, `sepia_reader.rs`, `forest_sage.rs`, `minimal_dark.rs`, `nord_slate.rs`, `obsidian_amber.rs`, `compact_study_sheet.rs`, and `resolve_theme` registry in `mod.rs`).
@@ -68,7 +70,8 @@ All core document processing is **100% pure Rust** inside `docpipe-core` with **
   - `src/page_range.rs` — Page range parser (`"1-5, 8"`, blank = all) and natural filename sorting.
   - `src/anki_connect/` — Cancellable AnkiConnect v6 HTTP client (`client.rs`), batch/fallback card push (`push.rs`), and SHA-1 content-addressed media + field builder (`note_builder.rs`).
   - `src/apkg/` — Offline `.apkg` exporter split into SQLite schema/JSON metadata (`schema.rs`), `collection.anki2` builder (`database.rs`), and cancellable ZIP packager with partial-file cleanup (`archive.rs`, `tests.rs`).
-  - `src/types/` — Shared serde models (`#[serde(rename_all = "camelCase")]`) split by domain (`error.rs`, `pipeline.rs`, `markdown.rs`, `image.rs`, `anki.rs`, re-exported from `mod.rs`).
+  - `src/types/` — Shared serde models (`#[serde(rename_all = "camelCase")]`) split by domain (`error.rs`, `pipeline.rs`, `markdown.rs`, `image.rs`, `anki.rs`, `updater.rs`, re-exported from `mod.rs`).
+  - `src/updater.rs` — SemVer comparator (`is_newer_version`) and GitHub Releases / Tags checker (`check_github_latest_tag`).
 
 ---
 

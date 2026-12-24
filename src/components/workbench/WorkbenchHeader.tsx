@@ -16,7 +16,21 @@ export const WorkbenchHeader: React.FC = () => {
     progress,
     completedStages,
     setShortcutsOpen,
+    updateState,
+    setUpdateDialogOpen,
+    checkForUpdates,
   } = usePipeline();
+
+  const handleOpenUpdater = () => {
+    setUpdateDialogOpen(true);
+    if (
+      updateState.status === "idle" ||
+      updateState.status === "up-to-date" ||
+      updateState.status === "error"
+    ) {
+      void checkForUpdates(false);
+    }
+  };
 
   return (
     <HeaderPipelineBar
@@ -32,6 +46,8 @@ export const WorkbenchHeader: React.FC = () => {
       progress={progress}
       completedStages={completedStages}
       onOpenShortcuts={() => setShortcutsOpen(true)}
+      updateState={updateState}
+      onOpenUpdater={handleOpenUpdater}
     />
   );
 };

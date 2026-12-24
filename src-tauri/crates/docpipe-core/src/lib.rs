@@ -9,6 +9,7 @@ pub mod preferences;
 pub mod themes;
 pub mod types;
 pub mod typst_engine;
+pub mod updater;
 
 pub use cancel::CancelToken;
 pub use types::*;

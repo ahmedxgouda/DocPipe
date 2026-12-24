@@ -6,6 +6,7 @@ import React, {
   useState,
 } from "react";
 import { useAnkiConnection } from "@/hooks/useAnkiConnection";
+import { useAppUpdater } from "@/hooks/useAppUpdater";
 import { useCanvasItems } from "@/hooks/useCanvasItems";
 import { useCustomCoverPreview } from "@/hooks/useCustomCoverPreview";
 import { useFileIngestion } from "@/hooks/useFileIngestion";
@@ -28,6 +29,7 @@ export const PipelineProvider: React.FC<{ children: React.ReactNode }> = ({
 }) => {
   const prefs = useUserPreferences();
   const anki = useAnkiConnection(prefs.ankiUrl);
+  const updater = useAppUpdater();
   const execution = usePipelineExecution(prefs.uiLocale);
   const panelLayout = usePanelLayout();
 
@@ -282,6 +284,12 @@ export const PipelineProvider: React.FC<{ children: React.ReactNode }> = ({
     resetMarkdownSplitRatio: panelLayout.resetMarkdownSplitRatio,
     isResizingPanel: panelLayout.isResizingPanel,
     setIsResizingPanel: panelLayout.setIsResizingPanel,
+    updateState: updater.updateState,
+    updateDialogOpen: updater.updateDialogOpen,
+    setUpdateDialogOpen: updater.setUpdateDialogOpen,
+    checkForUpdates: updater.checkForUpdates,
+    installAppUpdate: updater.installAppUpdate,
+    relaunchApp: updater.relaunchApp,
     shortcutsOpen,
     setShortcutsOpen,
     missingImages,

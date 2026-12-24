@@ -1,5 +1,6 @@
 import React from "react";
 import {
+  ArrowDownCircle,
   ArrowLeft,
   ArrowRight,
   Check,
@@ -58,6 +59,8 @@ export const HeaderPipelineBar: React.FC<HeaderPipelineBarProps> = ({
   progress,
   completedStages,
   onOpenShortcuts,
+  updateState,
+  onOpenUpdater,
 }) => {
   const t = TRANSLATIONS[uiLocale];
   const activeStages = new Set(PRESET_DEFINITIONS[preset].stages);
@@ -192,8 +195,49 @@ export const HeaderPipelineBar: React.FC<HeaderPipelineBarProps> = ({
           </div>
         </div>
 
-        {/* Right Controls: Arabic/English UI Toggle, Shortcuts & Dark/Light Toggle */}
+        {/* Right Controls: Update Checker, Arabic/English UI Toggle, Shortcuts & Dark/Light Toggle */}
         <div className="flex items-center gap-1.5 shrink-0">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              {updateState.status === "available" ||
+              updateState.status === "installed" ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={onOpenUpdater}
+                  className="gap-1.5 border-[#10B981]/45 bg-[#10B981]/12 px-2.5 text-[#10B981] hover:bg-[#10B981]/20"
+                >
+                  <ArrowDownCircle className="h-3.5 w-3.5" />
+                  <span className="font-mono text-[11px] font-semibold">
+                    {updateState.latestVersion
+                      ? `v${updateState.latestVersion}`
+                      : t.updateAvailableBadge}
+                  </span>
+                </Button>
+              ) : (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={onOpenUpdater}
+                  aria-label={t.checkForUpdates}
+                >
+                  {updateState.status === "checking" ||
+                  updateState.status === "downloading" ||
+                  updateState.status === "installing" ? (
+                    <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                  ) : (
+                    <ArrowDownCircle className="h-4 w-4" />
+                  )}
+                </Button>
+              )}
+            </TooltipTrigger>
+            <TooltipContent>
+              {updateState.status === "available" && updateState.latestVersion
+                ? `${t.updaterAvailableTitle}: v${updateState.latestVersion}`
+                : `${t.checkForUpdates} (v${updateState.currentVersion})`}
+            </TooltipContent>
+          </Tooltip>
+
           <Tooltip>
             <TooltipTrigger asChild>
               <Button

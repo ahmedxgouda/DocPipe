@@ -20,6 +20,8 @@ pub enum PipelineError {
     Serde(#[from] serde_json::Error),
     #[error("HTTP error: {0}")]
     Http(#[from] reqwest::Error),
+    #[error("Update check failed: {0}")]
+    UpdateCheck(String),
     #[error("Pipeline cancelled")]
     Cancelled,
 }

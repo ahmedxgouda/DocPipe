@@ -7,6 +7,7 @@ import type { UiLocale } from "@/types/ui-locale";
 import type { AnkiMetadata } from "./anki-metadata";
 import type { AnkiOptions } from "./anki-options";
 import type { AnkiStatus } from "./anki-status";
+import type { AppUpdateState } from "./app-update-state";
 import type { CanvasItem } from "./canvas-item";
 import type { ImageOptions } from "./image-options";
 import type { MarkdownOptions } from "./markdown-options";
@@ -108,6 +109,14 @@ export interface PipelineContextValue {
   resetMarkdownSplitRatio: () => void;
   isResizingPanel: boolean;
   setIsResizingPanel: (resizing: boolean) => void;
+
+  // App updates
+  updateState: AppUpdateState;
+  updateDialogOpen: boolean;
+  setUpdateDialogOpen: (open: boolean) => void;
+  checkForUpdates: (silent?: boolean) => Promise<void>;
+  installAppUpdate: () => Promise<void>;
+  relaunchApp: () => Promise<void>;
 
   // Dialogs
   shortcutsOpen: boolean;
