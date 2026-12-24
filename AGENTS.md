@@ -14,9 +14,10 @@ All core document processing is **100% pure Rust** inside `docpipe-core` with **
 
 - `index.html`, `vite.config.ts`, `src/index.css`, `tsconfig.json` — Vite + React + Tailwind CSS v4 (`@tailwindcss/vite`) configuration (`@/*` aliases `./src/*`).
 - `docpipe-icon.svg` — App icon (imported in `HeaderPipelineBar.tsx` and linked in `index.html`).
-- `.agents/skills/` — Workspace architecture skills:
+- `.agents/skills/` — Workspace architecture & workflow skills:
   - `.agents/skills/frontend-architecture/SKILL.md` — Frontend modularity rules (identity components, per-view splitting, domain hooks, per-file `src/types/` and `src/interfaces/`).
   - `.agents/skills/rust-architecture/SKILL.md` — Rust modularity rules (domain-split `docpipe-core` & Tauri `commands/`, data-driven `ThemeSpec` themes, cooperative `CancelToken` cancellation, serde alignment).
+  - `.agents/skills/update-version/SKILL.md` — Synchronized SemVer version bump checklist across all manifests, frontend fallbacks, `Cargo.lock`, verification, and GitHub Release tagging.
 - `.github/` — CI/CD and dependency automation:
   - `.github/workflows/release.yml` — Triggered on `release: [published]`; builds and uploads Tauri v2 installers for macOS (Apple Silicon & Intel), Linux (`ubuntu-22.04`), and Windows (`windows-latest`) using SHA-pinned actions.
   - `.github/dependabot.yml` — Daily Dependabot updates for npm, Cargo (`/src-tauri`), and GitHub Actions.
@@ -140,4 +141,4 @@ Follow the workspace skill [`.agents/skills/frontend-architecture/SKILL.md`](.ag
 ### 6. Documentation & Versioning Hygiene
 - **Keep `README.md` up to date after each update:** Whenever you add, change, or remove user-facing features, themes, workflows, or commands, update `README.md` in the same change so it always reflects the current app.
 - **Keep `AGENTS.md` in sync:** Update the repository layout or conventions here whenever architecture, modules, or IPC commands change meaningfully.
-- **Synchronized version bumps:** When updating the app version, bump all four version manifests together (`package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, and `src-tauri/crates/docpipe-core/Cargo.toml`) and refresh `src-tauri/Cargo.lock` via `cargo check --manifest-path src-tauri/Cargo.toml`.
+- **Version updates (only when explicitly requested):** Never bump the app version on your own — update the version **only** when the user explicitly asks to. When requested, follow [`.agents/skills/update-version/SKILL.md`](.agents/skills/update-version/SKILL.md).
