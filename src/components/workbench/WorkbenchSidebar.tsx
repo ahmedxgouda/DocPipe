@@ -4,6 +4,7 @@ import { usePipeline } from "@/context/PipelineContext";
 
 export const WorkbenchSidebar: React.FC = () => {
   const {
+    panelSizes,
     preset,
     uiLocale,
     markdownFilePath,
@@ -31,6 +32,7 @@ export const WorkbenchSidebar: React.FC = () => {
 
   return (
     <LeftSidebar
+      width={panelSizes.leftSidebarWidth}
       preset={preset}
       uiLocale={uiLocale}
       markdownFilePath={markdownFilePath}

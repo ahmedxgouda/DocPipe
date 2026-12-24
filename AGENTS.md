@@ -33,18 +33,19 @@ All core document processing is **100% pure Rust** inside `docpipe-core` with **
     - `usePipelineActions.ts` — PDF rasterization, MD→PDF→Anki orchestration, and AnkiConnect / `.apkg` delivery.
     - `useFileIngestion.ts` — Native/browser file drop, file dialogs, sample Markdown loaders, and Tauri backend event subscriptions.
     - `useKeyboardShortcuts.ts` — Global shortcuts (`Ctrl+Enter`, `Esc`, `?`, `Alt+1–4`, `Space`, arrow keys).
-  - `src/components/workbench/` — Single-responsibility identity components connecting `PipelineContext` to layout regions (`WorkbenchShell`, `WorkbenchHeader`, `WorkbenchSidebar`, `WorkbenchCanvas`, `WorkbenchCardQueue`, `WorkbenchFooter`, `WorkbenchDialogs`).
+    - `usePanelLayout.ts` — Persisted (`localStorage`) resizable widths/ratios for Settings sidebar, Markdown/PDF split view, and Right Card Queue.
+  - `src/components/workbench/` — Single-responsibility identity components connecting `PipelineContext` to layout regions (`WorkbenchShell`, `WorkbenchHeader`, `WorkbenchMain`, `WorkbenchSidebar`, `WorkbenchCanvas`, `WorkbenchCardQueue`, `WorkbenchFooter`, `WorkbenchDialogs`).
   - `src/components/HeaderPipelineBar.tsx` — Brand bar, interactive 4-stage pipeline flow, live progress + inline Cancel button, preset pills, locale (`EN`/`عربي`) & theme toggles.
   - `src/components/LeftSidebar.tsx` & `src/components/CoverSettingsCard.tsx` — Adaptive per-stage controls (Markdown, PDF, Images, Anki) and built-in/custom cover image controls.
   - `src/components/CenterCanvas.tsx` & `src/components/canvas/` — Canvas orchestrator delegating each view and overlay to dedicated components (`CanvasEmptyView`, `MarkdownSplitView`, `PagesGridView`, `CanvasPageCard`, `CanvasGridActionBar`, `CanvasToolbar`, `CanvasDropOverlay`, `CanvasLightboxDialog`).
   - `src/components/RightCardQueue.tsx` — Selected Anki cards rail and inline front/back caption editors.
   - `src/components/BottomStatusBar.tsx` — AnkiConnect live status, notifications, shortcut hints, and adaptive primary CTA / Cancel Pipeline button.
-  - `src/components/ui/` — Reusable Radix/Tailwind primitives (`switch.tsx`, `button.tsx`, `input.tsx`, `select.tsx`, `slider.tsx`, `dialog.tsx`, etc.).
+  - `src/components/ui/` — Reusable Radix/Tailwind primitives (`switch.tsx`, `button.tsx`, `input.tsx`, `select.tsx`, `slider.tsx`, `dialog.tsx`, `resize-handle.tsx`, etc.).
   - `src/lib/markdown-preview.ts` & `src/lib/islamic-cover-svg.ts` — Live HTML preview builder, theme CSS, vector Islamic cover ornaments, sample Markdown, and content-aware fallback layout estimator.
   - `src/lib/canvas-items.ts` — `pageImageToCanvasItem` mapper and browser-preview canvas transform fallback.
   - `src/lib/tauri-api.ts` — Typed Tauri `invoke` / `listen` wrappers with `cancelPipeline`, `PipelineCallControl` (`runId` + `AbortSignal`), and browser-preview fallbacks.
   - `src/lib/i18n.ts` — Complete English (`en`) and Arabic (`ar`) UI translations.
-  - `src/constants/pipeline.ts` — Runtime pipeline constants (`PIPELINE_STAGES`, `PRESET_DEFINITIONS`, `PDF_THEMES`, `DEFAULT_PREFERENCES`).
+  - `src/constants/` — Runtime constants (`pipeline.ts` for `PIPELINE_STAGES`, `PRESET_DEFINITIONS`, `PDF_THEMES`, `DEFAULT_PREFERENCES`; `layout.ts` for default/min/max resizable panel dimensions).
   - `src/types/` — Strictly `type` aliases, **one type per kebab-case file** (barrel in `src/types/index.ts`).
   - `src/interfaces/` — Strictly `interface` declarations, **one interface per kebab-case file**: domain models at root (`src/interfaces/*.ts`), component props in `src/interfaces/props/`, hook option/dependency interfaces in `src/interfaces/hooks/` (barrel in `src/interfaces/index.ts`).
 - `src-tauri/` — Tauri v2 desktop shell:

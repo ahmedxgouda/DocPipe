@@ -11,6 +11,7 @@ import type { CanvasItem } from "./canvas-item";
 import type { ImageOptions } from "./image-options";
 import type { MarkdownOptions } from "./markdown-options";
 import type { MarkdownPdfResult } from "./markdown-pdf-result";
+import type { PanelLayoutSizes } from "./panel-layout-sizes";
 import type { PdfMetadata } from "./pdf-metadata";
 import type { StageProgressEvent } from "./stage-progress-event";
 import type { StatusBanner } from "./status-banner";
@@ -96,6 +97,17 @@ export interface PipelineContextValue {
   loadSampleMarkdown: (lang: "ar" | "en") => void;
   browseImagesDir: () => Promise<void>;
   browseCoverImage: () => Promise<void>;
+
+  // Resizable panel layout
+  panelSizes: PanelLayoutSizes;
+  setLeftSidebarWidth: (width: number) => void;
+  resetLeftSidebarWidth: () => void;
+  setRightRailWidth: (width: number) => void;
+  resetRightRailWidth: () => void;
+  setMarkdownSplitRatio: (ratio: number) => void;
+  resetMarkdownSplitRatio: () => void;
+  isResizingPanel: boolean;
+  setIsResizingPanel: (resizing: boolean) => void;
 
   // Dialogs
   shortcutsOpen: boolean;

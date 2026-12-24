@@ -5,6 +5,7 @@ import { usePipeline } from "@/context/PipelineContext";
 export const WorkbenchCardQueue: React.FC = () => {
   const {
     activeStages,
+    panelSizes,
     uiLocale,
     items,
     ankiOpts,
@@ -18,6 +19,7 @@ export const WorkbenchCardQueue: React.FC = () => {
   return (
     <RightCardQueue
       visible={activeStages.has("anki")}
+      width={panelSizes.rightRailWidth}
       uiLocale={uiLocale}
       items={items}
       ankiOpts={ankiOpts}

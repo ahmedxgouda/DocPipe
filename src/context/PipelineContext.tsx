@@ -11,6 +11,7 @@ import { useCustomCoverPreview } from "@/hooks/useCustomCoverPreview";
 import { useFileIngestion } from "@/hooks/useFileIngestion";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { useMarkdownLayout } from "@/hooks/useMarkdownLayout";
+import { usePanelLayout } from "@/hooks/usePanelLayout";
 import { usePipelineActions } from "@/hooks/usePipelineActions";
 import { usePipelineExecution } from "@/hooks/usePipelineExecution";
 import { useUserPreferences } from "@/hooks/useUserPreferences";
@@ -28,6 +29,7 @@ export const PipelineProvider: React.FC<{ children: React.ReactNode }> = ({
   const prefs = useUserPreferences();
   const anki = useAnkiConnection(prefs.ankiUrl);
   const execution = usePipelineExecution(prefs.uiLocale);
+  const panelLayout = usePanelLayout();
 
   // Workspace document state
   const [centerView, setCenterView] = useState<CenterView>("split");
@@ -271,6 +273,15 @@ export const PipelineProvider: React.FC<{ children: React.ReactNode }> = ({
     loadSampleMarkdown: ingestion.handleLoadSampleMarkdown,
     browseImagesDir: ingestion.handleBrowseImagesDir,
     browseCoverImage: ingestion.handleBrowseCoverImage,
+    panelSizes: panelLayout.panelSizes,
+    setLeftSidebarWidth: panelLayout.setLeftSidebarWidth,
+    resetLeftSidebarWidth: panelLayout.resetLeftSidebarWidth,
+    setRightRailWidth: panelLayout.setRightRailWidth,
+    resetRightRailWidth: panelLayout.resetRightRailWidth,
+    setMarkdownSplitRatio: panelLayout.setMarkdownSplitRatio,
+    resetMarkdownSplitRatio: panelLayout.resetMarkdownSplitRatio,
+    isResizingPanel: panelLayout.isResizingPanel,
+    setIsResizingPanel: panelLayout.setIsResizingPanel,
     shortcutsOpen,
     setShortcutsOpen,
     missingImages,

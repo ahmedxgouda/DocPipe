@@ -8,5 +8,6 @@ export type { PageSize } from "./page-size";
 export type { PdfTheme } from "./pdf-theme";
 export type { PipelinePreset } from "./pipeline-preset";
 export type { PipelineStage } from "./pipeline-stage";
+export type { ResizeOrientation } from "./resize-orientation";
 export type { ThemeMode } from "./theme-mode";
 export type { UiLocale } from "./ui-locale";

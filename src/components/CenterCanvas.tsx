@@ -37,6 +37,11 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
   onBrowseAny,
   onLoadSampleMarkdown,
   isRunning,
+  markdownSplitRatio,
+  onMarkdownSplitRatioChange,
+  onResetMarkdownSplitRatio,
+  isResizingPanel,
+  onResizingPanelChange,
 }) => {
   const activeStages = new Set(PRESET_DEFINITIONS[preset].stages);
   const [lightboxId, setLightboxId] = useState<string | null>(null);
@@ -68,7 +73,7 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
 
   return (
     <main
-      className="relative flex flex-1 flex-col overflow-hidden bg-background"
+      className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-background"
       onDragOver={(e) => {
         e.preventDefault();
         e.dataTransfer.dropEffect = "copy";
@@ -110,6 +115,11 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
           customCoverPreviewUrl={customCoverPreviewUrl}
           tocPages={tocPages}
           tocHeadingCount={tocHeadingCount}
+          splitRatio={markdownSplitRatio}
+          onSplitRatioChange={onMarkdownSplitRatioChange}
+          onResetSplitRatio={onResetMarkdownSplitRatio}
+          isResizingPanel={isResizingPanel}
+          onResizingPanelChange={onResizingPanelChange}
         />
       ) : (
         <PagesGridView

@@ -4,6 +4,7 @@ import type { UiLocale } from "@/types/ui-locale";
 
 export interface RightCardQueueProps {
   visible: boolean;
+  width: number;
   uiLocale: UiLocale;
   items: CanvasItem[];
   ankiOpts: AnkiOptions;

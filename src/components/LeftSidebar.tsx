@@ -58,6 +58,7 @@ const SectionHeader: React.FC<{
 );
 
 export const LeftSidebar: React.FC<LeftSidebarProps> = ({
+  width,
   preset,
   uiLocale,
   markdownFilePath,
@@ -154,7 +155,10 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   };
 
   return (
-    <aside className="flex w-[290px] xl:w-[325px] shrink-0 flex-col border-e border-border bg-panel overflow-y-auto">
+    <aside
+      style={{ width: `${width}px` }}
+      className="flex shrink-0 flex-col bg-panel overflow-y-auto"
+    >
       <div className="flex flex-col divide-y divide-border/80">
         {/* ======================== STAGE 1: MARKDOWN ======================== */}
         {activeStages.has("markdown") && (

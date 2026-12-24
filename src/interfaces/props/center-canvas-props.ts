@@ -36,4 +36,9 @@ export interface CenterCanvasProps {
   onBrowseAny: () => void;
   onLoadSampleMarkdown: (lang: "ar" | "en") => void;
   isRunning: boolean;
+  markdownSplitRatio: number;
+  onMarkdownSplitRatioChange: (ratio: number) => void;
+  onResetMarkdownSplitRatio: () => void;
+  isResizingPanel: boolean;
+  onResizingPanelChange: (resizing: boolean) => void;
 }

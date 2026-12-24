@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 
 export const RightCardQueue: React.FC<RightCardQueueProps> = ({
   visible,
+  width,
   uiLocale,
   items,
   ankiOpts,
@@ -24,7 +25,10 @@ export const RightCardQueue: React.FC<RightCardQueueProps> = ({
   const focusedItemId = items[focusedIndex]?.id;
 
   return (
-    <aside className="flex w-[265px] xl:w-[300px] shrink-0 flex-col border-s border-border bg-panel overflow-hidden">
+    <aside
+      style={{ width: `${width}px` }}
+      className="flex shrink-0 flex-col bg-panel overflow-hidden"
+    >
       {/* Rail Header */}
       <div className="border-b border-border/80 p-3.5 space-y-2">
         <div className="flex items-center justify-between">

@@ -7,6 +7,7 @@ import type { PipelinePreset } from "@/types/pipeline-preset";
 import type { UiLocale } from "@/types/ui-locale";
 
 export interface LeftSidebarProps {
+  width: number;
   preset: PipelinePreset;
   uiLocale: UiLocale;
   // Markdown

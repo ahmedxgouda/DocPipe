@@ -9,4 +9,9 @@ export interface MarkdownSplitViewProps {
   customCoverPreviewUrl: string | null;
   tocPages?: number[];
   tocHeadingCount: number;
+  splitRatio: number;
+  onSplitRatioChange: (ratio: number) => void;
+  onResetSplitRatio: () => void;
+  isResizingPanel: boolean;
+  onResizingPanelChange: (resizing: boolean) => void;
 }

@@ -32,6 +32,11 @@ export const WorkbenchCanvas: React.FC = () => {
     triggerFileBrowser,
     loadSampleMarkdown,
     isRunning,
+    panelSizes,
+    setMarkdownSplitRatio,
+    resetMarkdownSplitRatio,
+    isResizingPanel,
+    setIsResizingPanel,
   } = usePipeline();
 
   return (
@@ -64,6 +69,11 @@ export const WorkbenchCanvas: React.FC = () => {
       onBrowseAny={() => triggerFileBrowser("any")}
       onLoadSampleMarkdown={loadSampleMarkdown}
       isRunning={isRunning}
+      markdownSplitRatio={panelSizes.markdownSplitRatio}
+      onMarkdownSplitRatioChange={setMarkdownSplitRatio}
+      onResetMarkdownSplitRatio={resetMarkdownSplitRatio}
+      isResizingPanel={isResizingPanel}
+      onResizingPanelChange={setIsResizingPanel}
     />
   );
 };
