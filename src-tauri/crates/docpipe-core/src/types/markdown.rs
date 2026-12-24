@@ -11,7 +11,12 @@ pub enum PdfTheme {
     ArabicMidnight,
     ArabicOliveDark,
     AcademicClean,
+    EditorialSerif,
+    SepiaReader,
+    ForestSage,
     MinimalDark,
+    NordSlate,
+    ObsidianAmber,
     CompactStudySheet,
 }
 

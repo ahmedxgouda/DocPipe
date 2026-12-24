@@ -195,3 +195,21 @@ fn cancels_markdown_pdf_render_without_writing_output() {
         "cancelled PDF render must not write output file"
     );
 }
+
+#[test]
+fn translates_br_and_blank_lines_inside_blockquotes_and_callouts_in_html() {
+    let md = "> Line 1<br>Line 2<br/><br />Line 3\n\n> Para 1\n>\n> <br>\n> **Para 2**\n\n> [!note] Breaks\n> Alpha<br>Beta\n> <br>\n> Gamma\n>\n> Delta with `<br>` code\n";
+    let html = markdown_to_html_document(
+        md,
+        &MarkdownOptions {
+            theme: PdfTheme::SepiaReader,
+            rtl: false,
+            include_cover: false,
+            include_toc: false,
+            ..Default::default()
+        },
+    );
+    assert!(html.contains("Line 1<br>Line 2<br/><br />Line 3"));
+    assert!(html.contains("<strong>Para 2</strong>"));
+    assert!(html.contains("Alpha<br/>Beta<br/><br/>Gamma<br/><br/>Delta with <code>&lt;br&gt;</code> code"));
+}

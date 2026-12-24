@@ -84,7 +84,65 @@ pub(super) fn format_text_with_obsidian(text: &str) -> String {
     out
 }
 
-/// Format inline markdown/obsidian inside callout bodies (bold, inline code, `==highlight==`, `[[wikilink]]`, `![[image]]`).
+/// Count `<br>`, `<br/>`, `<br />` tags (case-insensitive) in an HTML snippet.
+pub(super) fn count_br_tags(html: &str) -> usize {
+    let br_re = Regex::new(r"(?i)<br\s*/?>").expect("valid br regex");
+    br_re.find_iter(html).count()
+}
+
+/// Returns `Some(n)` if a line consists solely of whitespace and `n >= 1` `<br>` tags.
+pub(super) fn count_only_br_tags(line: &str) -> Option<usize> {
+    let br_re = Regex::new(r"(?i)<br\s*/?>").expect("valid br regex");
+    let count = br_re.find_iter(line).count();
+    if count > 0 && br_re.replace_all(line, "").trim().is_empty() {
+        Some(count)
+    } else {
+        None
+    }
+}
+
+/// Format inline text with Obsidian syntax (`==highlight==`, `[[Note|Alias]]`) and `<br>` tags.
+fn format_text_with_obsidian_and_br(text: &str) -> String {
+    let br_re = Regex::new(r"(?i)<br\s*/?>").expect("valid br regex");
+    if !br_re.is_match(text) {
+        return format_text_with_obsidian(text);
+    }
+
+    let mut out = String::with_capacity(text.len() + 16);
+    let mut last = 0;
+    let mut prev_was_break = false;
+
+    for m in br_re.find_iter(text) {
+        let seg = &text[last..m.start()];
+        if !seg.trim().is_empty() {
+            out.push_str(&format_text_with_obsidian(seg));
+            prev_was_break = false;
+        } else if !seg.is_empty() && !prev_was_break {
+            out.push_str(&format_text_with_obsidian(seg));
+        }
+
+        if prev_was_break {
+            out.push_str("#sym.zws#linebreak()");
+        } else {
+            out.push_str("#linebreak()");
+            prev_was_break = true;
+        }
+        last = m.end();
+    }
+
+    let tail = &text[last..];
+    if !tail.is_empty() {
+        let trimmed_tail = if prev_was_break {
+            tail.trim_start()
+        } else {
+            tail
+        };
+        out.push_str(&format_text_with_obsidian(trimmed_tail));
+    }
+    out
+}
+
+/// Format inline markdown/obsidian inside callout bodies (bold, inline code, `==highlight==`, `[[wikilink]]`, `![[image]]`, `<br>`).
 pub(super) fn format_callout_line(
     line: &str,
     resolver: &mut VaultImageResolver,
@@ -116,9 +174,12 @@ pub(super) fn format_callout_line(
     let mut last = 0;
     for caps in bold_code_re.captures_iter(line) {
         let m = caps.get(0).unwrap();
-        out.push_str(&format_text_with_obsidian(&line[last..m.start()]));
+        out.push_str(&format_text_with_obsidian_and_br(&line[last..m.start()]));
         if let Some(bold) = caps.get(1) {
-            out.push_str(&format!("#strong[{}]", format_text_with_obsidian(bold.as_str())));
+            out.push_str(&format!(
+                "#strong[{}]",
+                format_text_with_obsidian_and_br(bold.as_str())
+            ));
         } else if let Some(code) = caps.get(2) {
             out.push_str(&format!(
                 "#inline_code(\"{}\")",
@@ -127,7 +188,7 @@ pub(super) fn format_callout_line(
         }
         last = m.end();
     }
-    out.push_str(&format_text_with_obsidian(&line[last..]));
+    out.push_str(&format_text_with_obsidian_and_br(&line[last..]));
     out
 }
 

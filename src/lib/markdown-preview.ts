@@ -1,6 +1,7 @@
 import { marked } from "marked";
 import { PDF_THEMES } from "@/constants/pipeline";
 import type { ArabicPreviewPalette } from "@/interfaces/arabic-preview-palette";
+import type { LtrPreviewPalette } from "@/interfaces/ltr-preview-palette";
 import type { MarkdownLayoutMetrics } from "@/interfaces/markdown-layout-metrics";
 import type { MarkdownOptions } from "@/interfaces/markdown-options";
 import {
@@ -178,6 +179,76 @@ function formatInlineObsidian(escaped: string): string {
     .replace(/`([^`]+)`/g, "<code>$1</code>");
 }
 
+function formatCalloutLineWithBr(raw: string, isRtl: boolean): string {
+  const parts = raw.split(/(`[^`]+`)/g);
+  return parts
+    .map((seg) => {
+      if (seg.startsWith("`") && seg.endsWith("`")) {
+        return `<code>${escapeHtml(seg.slice(1, -1))}</code>`;
+      }
+      return seg
+        .split(/<br\s*\/?>/gi)
+        .map((chunk) =>
+          renderWikiImagesInLine(formatInlineObsidian(escapeHtml(chunk)), isRtl)
+        )
+        .join("<br/>");
+    })
+    .join("");
+}
+
+function countOnlyBrTags(line: string): number {
+  const matches = line.match(/<br\s*\/?>/gi);
+  if (!matches || matches.length === 0) return 0;
+  return line.replace(/<br\s*\/?>/gi, "").trim() === "" ? matches.length : 0;
+}
+
+function isolateStandaloneBrLines(text: string): string {
+  const lines = text.split("\n");
+  const out: string[] = [];
+  let inFence = false;
+  const prefixRe = /^((?:\s*>\s?)*)/;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const trimmed = line.trimStart();
+    if (trimmed.startsWith("```") || trimmed.startsWith("~~~")) {
+      inFence = !inFence;
+      out.push(line);
+      continue;
+    }
+    if (inFence) {
+      out.push(line);
+      continue;
+    }
+
+    out.push(line);
+
+    const prefix = line.match(prefixRe)?.[0] ?? "";
+    const rest = line.slice(prefix.length);
+    if (countOnlyBrTags(rest) > 0) {
+      let prevIsBlank = i === 0;
+      if (!prevIsBlank) {
+        const prev = lines[i - 1];
+        const prevPrefix = prev.match(prefixRe)?.[0] ?? "";
+        prevIsBlank = prev.slice(prevPrefix.length).trim() === "";
+      }
+      if (prevIsBlank && i + 1 < lines.length) {
+        const next = lines[i + 1];
+        const nextPrefix = next.match(prefixRe)?.[0] ?? "";
+        const quoteDepth = (s: string) => (s.match(/>/g) ?? []).length;
+        if (
+          quoteDepth(prefix) === quoteDepth(nextPrefix) &&
+          next.slice(nextPrefix.length).trim() !== ""
+        ) {
+          out.push(prefix.trimEnd());
+        }
+      }
+    }
+  }
+
+  return out.join("\n");
+}
+
 function renderWikiImagesInLine(text: string, isRtl: boolean): string {
   return text.replace(
     /!\[\[([^\]|]+?)(?:\|([^\]]*))?\]\]/g,
@@ -209,19 +280,37 @@ function preprocessCallouts(text: string, isRtl: boolean): string {
     if (match) {
       const ctype = match[1].toLowerCase();
       const header = match[3].trim();
-      const bodyLines: string[] = [];
+      const rawBodyLines: string[] = [];
       i++;
       while (i < lines.length && lines[i].trimStart().startsWith(">")) {
-        const cleaned = lines[i].replace(/^\s*>\s?/, "");
-        if (cleaned.trim()) {
-          bodyLines.push(
-            renderWikiImagesInLine(
-              formatInlineObsidian(escapeHtml(cleaned)),
-              isRtl
-            )
-          );
-        }
+        rawBodyLines.push(lines[i].replace(/^\s*>\s?/, ""));
         i++;
+      }
+
+      const firstNonEmpty = rawBodyLines.findIndex((l) => l.trim() !== "");
+      let lastNonEmpty = -1;
+      for (let j = rawBodyLines.length - 1; j >= 0; j--) {
+        if (rawBodyLines[j].trim() !== "") {
+          lastNonEmpty = j;
+          break;
+        }
+      }
+
+      const bodyLines: string[] = [];
+      if (firstNonEmpty !== -1 && lastNonEmpty !== -1) {
+        for (let j = firstNonEmpty; j <= lastNonEmpty; j++) {
+          const line = rawBodyLines[j];
+          const onlyBr = countOnlyBrTags(line);
+          if (line.trim() === "") {
+            bodyLines.push("");
+          } else if (onlyBr > 0) {
+            for (let k = 0; k < onlyBr; k++) {
+              bodyLines.push("");
+            }
+          } else {
+            bodyLines.push(formatCalloutLineWithBr(line, isRtl));
+          }
+        }
       }
 
       if (out.length && out[out.length - 1].trim() !== "") {
@@ -435,7 +524,9 @@ function estimateBodyLayoutFromHtml(
 function parseMarkdownForPreview(markdown: string, opts: MarkdownOptions) {
   const isRtl = opts.rtl || isArabicBookTheme(opts.theme);
 
-  const step0 = stripObsidianComments(stripFrontmatter(markdown));
+  const step0 = isolateStandaloneBrLines(
+    stripObsidianComments(stripFrontmatter(markdown))
+  );
   const step1 = preprocessCallouts(step0, isRtl);
   const step2 = preprocessInlineSyntax(step1, isRtl);
 
@@ -494,14 +585,12 @@ function getCoverColorsForTheme(theme: PdfTheme): {
       coverBorder: arabicPal.coverBorder,
     };
   }
-  switch (theme) {
-    case "minimal-dark":
-      return { coverBg: "#11141c", coverBorder: "#6366f1" };
-    case "compact-study-sheet":
-    case "academic-clean":
-    default:
-      return { coverBg: "#1e293b", coverBorder: "#818cf8" };
-  }
+  const ltrPal =
+    LTR_PREVIEW_PALETTES[theme] ?? LTR_PREVIEW_PALETTES["academic-clean"]!;
+  return {
+    coverBg: ltrPal.coverBg,
+    coverBorder: ltrPal.coverBorder,
+  };
 }
 
 export function buildPreviewHtml(
@@ -536,6 +625,7 @@ export function buildPreviewHtml(
       ? opts.customCoverImage
       : null);
 
+  const fallbackTitle = isRtl ? "مذكرة دراسية" : "Study Notes";
   let coverHtml = "";
   if (opts.includeCover) {
     if (resolvedCustomCover) {
@@ -544,7 +634,7 @@ export function buildPreviewHtml(
       const overlayHtml = opts.customCoverOverlayText
         ? `<div class="cover-overlay-card">
             ${isRtl ? '<div class="cover-kicker">﷽</div>' : ""}
-            <div class="cover-title">${escapeHtml(opts.title || "مذكرة دراسية")}</div>
+            <div class="cover-title">${escapeHtml(opts.title || fallbackTitle)}</div>
             <div class="cover-divider-svg">${dividerSvg}</div>
             ${descHtml}
           </div>`
@@ -566,7 +656,7 @@ export function buildPreviewHtml(
         <div class="cover-content">
           ${isRtl ? '<div class="cover-kicker">﷽</div>' : ""}
           <div class="cover-divider-svg">${dividerSvg}</div>
-          <div class="cover-title">${escapeHtml(opts.title || "مذكرة دراسية")}</div>
+          <div class="cover-title">${escapeHtml(opts.title || fallbackTitle)}</div>
           <div class="cover-divider-svg">${dividerSvg}</div>
           ${descHtml}
         </div>
@@ -960,6 +1050,393 @@ function buildArabicPreviewCss(
   `;
 }
 
+const LTR_PREVIEW_PALETTES: Partial<Record<PdfTheme, LtrPreviewPalette>> = {
+  "academic-clean": {
+    canvasBg: "#d4d8e0",
+    paperBg: "#ffffff",
+    textCol: "#18181b",
+    headingCol: "#0f172a",
+    subheadingCol: "#334155",
+    accent: "#6366f1",
+    muted: "#64748b",
+    coverBg: "#1e293b",
+    coverBorder: "#6366f1",
+    coverTitle: "#f8fafc",
+    coverDesc: "#cbd5e1",
+    markBg: "#fef08a",
+    markFg: "#18181b",
+    strongCol: "#0f172a",
+    listGuide: "#cbd5e1",
+    quoteBg: "#f8fafc",
+    quoteText: "#334155",
+    tableHdrBg: "#f1f5f9",
+    tableBorder: "#e2e8f0",
+    codeBg: "#f8fafc",
+    codeBorder: "#e2e8f0",
+    codeFg: "#0f172a",
+    inlineCodeBg: "#f1f5f9",
+    inlineCodeFg: "#4338ca",
+    quranBg: "#fbf6e6",
+    quranBorder: "#d4af37",
+    quranHdr: "#123a2c",
+    quranText: "#262626",
+    calloutBg: "#eef2ff",
+    calloutHeader: "#3730a3",
+    fontFamily: '"Inter", sans-serif',
+    headingFont: '"Inter", sans-serif',
+    bodySize: 13.5,
+    lineHeight: 1.68,
+    isDark: false,
+  },
+  "editorial-serif": {
+    canvasBg: "#ded8cc",
+    paperBg: "#fdfbf7",
+    textCol: "#1f2421",
+    headingCol: "#1b3b4b",
+    subheadingCol: "#2c5263",
+    accent: "#b45309",
+    muted: "#6b7280",
+    coverBg: "#1b3b4b",
+    coverBorder: "#d97706",
+    coverTitle: "#fdfbf7",
+    coverDesc: "#d6e4ea",
+    markBg: "#fde68a",
+    markFg: "#1f2421",
+    strongCol: "#142c38",
+    listGuide: "#dfd5c2",
+    quoteBg: "#f7f2e8",
+    quoteText: "#2c3430",
+    tableHdrBg: "#f3ede0",
+    tableBorder: "#dfd5c2",
+    codeBg: "#f5f0e6",
+    codeBorder: "#e4dac7",
+    codeFg: "#1b3b4b",
+    inlineCodeBg: "#f3ede0",
+    inlineCodeFg: "#9a3412",
+    quranBg: "#fbf6e6",
+    quranBorder: "#d4af37",
+    quranHdr: "#1b3b4b",
+    quranText: "#1f2421",
+    calloutBg: "#fef3c7",
+    calloutHeader: "#92400e",
+    fontFamily: '"Amiri", Georgia, serif',
+    headingFont: '"Amiri", Georgia, serif',
+    bodySize: 15.0,
+    lineHeight: 1.78,
+    justify: true,
+    isDark: false,
+  },
+  "sepia-reader": {
+    canvasBg: "#dcd3c0",
+    paperBg: "#f8f3e6",
+    textCol: "#2d241b",
+    headingCol: "#5c3d2e",
+    subheadingCol: "#7c533c",
+    accent: "#b7791f",
+    muted: "#7d6b56",
+    coverBg: "#3f2a1d",
+    coverBorder: "#d69e2e",
+    coverTitle: "#faf3e0",
+    coverDesc: "#e8dcc4",
+    markBg: "#f3dfa2",
+    markFg: "#2d241b",
+    strongCol: "#462c1e",
+    listGuide: "#dacba9",
+    quoteBg: "#f2ead7",
+    quoteText: "#3d2f22",
+    tableHdrBg: "#efe5ce",
+    tableBorder: "#dacba9",
+    codeBg: "#f1e8d4",
+    codeBorder: "#ddd0b4",
+    codeFg: "#4a3222",
+    inlineCodeBg: "#ede2c8",
+    inlineCodeFg: "#5c3d2e",
+    quranBg: "#f6edd9",
+    quranBorder: "#b7791f",
+    quranHdr: "#5c3d2e",
+    quranText: "#2d241b",
+    calloutBg: "#f3ead4",
+    calloutHeader: "#7c533c",
+    fontFamily: '"Inter", sans-serif',
+    headingFont: '"Inter", sans-serif',
+    bodySize: 13.8,
+    lineHeight: 1.72,
+    isDark: false,
+  },
+  "forest-sage": {
+    canvasBg: "#d3ddd6",
+    paperBg: "#f8faf8",
+    textCol: "#1e2923",
+    headingCol: "#14532d",
+    subheadingCol: "#166534",
+    accent: "#0f766e",
+    muted: "#5f7167",
+    coverBg: "#133a27",
+    coverBorder: "#34d399",
+    coverTitle: "#f0fdf4",
+    coverDesc: "#bbf7d0",
+    markBg: "#d9f99d",
+    markFg: "#1e2923",
+    strongCol: "#14532d",
+    listGuide: "#c5dace",
+    quoteBg: "#eef6f1",
+    quoteText: "#243b2f",
+    tableHdrBg: "#e8f3ec",
+    tableBorder: "#cce0d4",
+    codeBg: "#eef5f0",
+    codeBorder: "#d1e2d7",
+    codeFg: "#14532d",
+    inlineCodeBg: "#e7f3ec",
+    inlineCodeFg: "#0f766e",
+    quranBg: "#f6f4e6",
+    quranBorder: "#b89334",
+    quranHdr: "#14532d",
+    quranText: "#1e2923",
+    calloutBg: "#ecfdf5",
+    calloutHeader: "#065f46",
+    fontFamily: '"Inter", sans-serif',
+    headingFont: '"Inter", sans-serif',
+    bodySize: 13.5,
+    lineHeight: 1.68,
+    isDark: false,
+  },
+  "minimal-dark": {
+    canvasBg: "#090b0f",
+    paperBg: "#0f1115",
+    paperBorder: "#262b36",
+    textCol: "#e2e8f0",
+    headingCol: "#c7d2fe",
+    subheadingCol: "#e2e8f0",
+    accent: "#6366f1",
+    muted: "#94a3b8",
+    coverBg: "#11141c",
+    coverBorder: "#6366f1",
+    coverTitle: "#eef2ff",
+    coverDesc: "#cbd5e1",
+    markBg: "#4c3b11",
+    markFg: "#fef3c7",
+    strongCol: "#f8fafc",
+    listGuide: "#2e3545",
+    quoteBg: "#161920",
+    quoteText: "#cbd5e1",
+    tableHdrBg: "#161920",
+    tableBorder: "#262b36",
+    codeBg: "#161920",
+    codeBorder: "#262b36",
+    codeFg: "#e2e8f0",
+    inlineCodeBg: "#1c2029",
+    inlineCodeFg: "#818cf8",
+    quranBg: "#151e1a",
+    quranBorder: "#d4af37",
+    quranHdr: "#d4af37",
+    quranText: "#f8f5ec",
+    calloutBg: "#161920",
+    calloutHeader: "#818cf8",
+    fontFamily: '"Inter", sans-serif',
+    headingFont: '"Inter", sans-serif',
+    bodySize: 13.5,
+    lineHeight: 1.7,
+    isDark: true,
+  },
+  "nord-slate": {
+    canvasBg: "#12161f",
+    paperBg: "#1b212c",
+    paperBorder: "#2e384b",
+    textCol: "#e5e9f0",
+    headingCol: "#88c0d0",
+    subheadingCol: "#8fbcbb",
+    accent: "#5e81ac",
+    muted: "#94a3b8",
+    coverBg: "#141923",
+    coverBorder: "#88c0d0",
+    coverTitle: "#eceff4",
+    coverDesc: "#d8dee9",
+    markBg: "#4c4322",
+    markFg: "#fef3c7",
+    strongCol: "#eceff4",
+    listGuide: "#344055",
+    quoteBg: "#222a38",
+    quoteText: "#d8dee9",
+    tableHdrBg: "#232b39",
+    tableBorder: "#344055",
+    codeBg: "#232b39",
+    codeBorder: "#344055",
+    codeFg: "#e5e9f0",
+    inlineCodeBg: "#283244",
+    inlineCodeFg: "#88c0d0",
+    quranBg: "#1e2928",
+    quranBorder: "#d4af37",
+    quranHdr: "#d4af37",
+    quranText: "#f8f5ec",
+    calloutBg: "#222a38",
+    calloutHeader: "#88c0d0",
+    fontFamily: '"Inter", sans-serif',
+    headingFont: '"Inter", sans-serif',
+    bodySize: 13.5,
+    lineHeight: 1.7,
+    isDark: true,
+  },
+  "obsidian-amber": {
+    canvasBg: "#0b0a09",
+    paperBg: "#141210",
+    paperBorder: "#2c2621",
+    textCol: "#ede7dc",
+    headingCol: "#f59e0b",
+    subheadingCol: "#fbbf24",
+    accent: "#d97706",
+    muted: "#a89984",
+    coverBg: "#181411",
+    coverBorder: "#f59e0b",
+    coverTitle: "#fef3c7",
+    coverDesc: "#e7decb",
+    markBg: "#523b12",
+    markFg: "#fef3c7",
+    strongCol: "#fef3c7",
+    listGuide: "#362f28",
+    quoteBg: "#1c1814",
+    quoteText: "#e0d7c7",
+    tableHdrBg: "#1e1a16",
+    tableBorder: "#322b25",
+    codeBg: "#1d1a17",
+    codeBorder: "#322b25",
+    codeFg: "#f3eadb",
+    inlineCodeBg: "#25201b",
+    inlineCodeFg: "#fbbf24",
+    quranBg: "#1d1b15",
+    quranBorder: "#d97706",
+    quranHdr: "#f59e0b",
+    quranText: "#f8f3e6",
+    calloutBg: "#1c1814",
+    calloutHeader: "#f59e0b",
+    fontFamily: '"Inter", sans-serif',
+    headingFont: '"Inter", sans-serif',
+    bodySize: 13.5,
+    lineHeight: 1.7,
+    isDark: true,
+  },
+  "compact-study-sheet": {
+    canvasBg: "#d4d8e0",
+    paperBg: "#ffffff",
+    textCol: "#111827",
+    headingCol: "#312e81",
+    subheadingCol: "#1f2937",
+    accent: "#4f46e5",
+    muted: "#64748b",
+    coverBg: "#1e293b",
+    coverBorder: "#6366f1",
+    coverTitle: "#f8fafc",
+    coverDesc: "#cbd5e1",
+    markBg: "#fef08a",
+    markFg: "#111827",
+    strongCol: "#0f172a",
+    listGuide: "#cbd5e1",
+    quoteBg: "#f8fafc",
+    quoteText: "#1f2937",
+    tableHdrBg: "#f3f4f6",
+    tableBorder: "#d1d5db",
+    codeBg: "#f9fafb",
+    codeBorder: "#e5e7eb",
+    codeFg: "#111827",
+    inlineCodeBg: "#f3f4f6",
+    inlineCodeFg: "#4338ca",
+    quranBg: "#fbf6e6",
+    quranBorder: "#d4af37",
+    quranHdr: "#123a2c",
+    quranText: "#262626",
+    calloutBg: "#eef2ff",
+    calloutHeader: "#3730a3",
+    fontFamily: '"Inter", sans-serif',
+    headingFont: '"Inter", sans-serif',
+    bodySize: 12,
+    lineHeight: 1.48,
+    dense: true,
+    isDark: false,
+  },
+};
+
+function buildLtrPreviewCss(
+  pal: LtrPreviewPalette,
+  dir: string,
+  padding: string,
+  px: (base: number) => string
+): string {
+  const cardBorder = pal.paperBorder ? `border: 1px solid ${pal.paperBorder};` : "";
+  const isDense = Boolean(pal.dense);
+  const h1Size = isDense ? 16.5 : 20;
+  const h2Size = isDense ? 13.5 : 16.5;
+  const h3Size = isDense ? 12.5 : 14;
+  const h4Size = isDense ? 11.8 : 13;
+  const h5Size = isDense ? 11.2 : 12.2;
+  const h6Size = isDense ? 10.8 : 11.6;
+  const h2Css = isDense
+    ? `font-size: ${px(h2Size)}; color: ${pal.headingCol}; background: ${pal.calloutBg}; padding: 4px 8px; border-radius: 4px; margin: 12px 0 6px;`
+    : `font-size: ${px(h2Size)}; color: ${pal.headingCol}; border-bottom: 1px solid ${pal.tableBorder}; padding-bottom: 5px; margin: 18px 0 8px;`;
+  const ocCss = pal.isDark
+    ? `
+        .obsidian-callout { margin: 12px 0; padding: 10px 14px; border-radius: 8px; border-inline-start: 3px solid ${pal.accent}; background: ${pal.calloutBg}; }
+        .oc-header { font-family: ${pal.headingFont}; font-weight: 600; font-size: ${px(12)}; color: ${pal.calloutHeader}; margin-bottom: 4px; }
+        .oc-info, .oc-note { border-inline-start-color: #38bdf8; }
+        .oc-info .oc-header, .oc-note .oc-header { color: #38bdf8; }
+        .oc-tip, .oc-hint, .oc-important { border-inline-start-color: #10b981; }
+        .oc-tip .oc-header, .oc-hint .oc-header, .oc-important .oc-header { color: #34d399; }
+        .oc-warning, .oc-caution { background: #1e1910; border-inline-start-color: #f59e0b; }
+        .oc-warning .oc-header, .oc-caution .oc-header { color: #fbbf24; }
+        .oc-danger, .oc-error { background: #211316; border-inline-start-color: #ef4444; }
+        .oc-danger .oc-header, .oc-error .oc-header { color: #f87171; }
+      `
+    : `
+        .obsidian-callout { margin: ${isDense ? "8px 0" : "12px 0"}; padding: ${isDense ? "7px 10px" : "10px 14px"}; border-radius: ${isDense ? "5px" : "6px"}; border-inline-start: ${isDense ? "3px" : "3.5px"} solid ${pal.accent}; background: ${pal.calloutBg}; }
+        .oc-header { font-family: ${pal.headingFont}; font-weight: ${isDense ? "700" : "650"}; font-size: ${px(isDense ? 11 : 12)}; color: ${pal.calloutHeader}; margin-bottom: 4px; }
+        .oc-info, .oc-note { border-inline-start-color: #1d5c8a; background: #eff6ff; }
+        .oc-info .oc-header, .oc-note .oc-header { color: #1d5c8a; }
+        .oc-tip, .oc-hint, .oc-important { border-inline-start-color: #10b981; background: #ecfdf5; }
+        .oc-tip .oc-header, .oc-hint .oc-header, .oc-important .oc-header { color: #065f46; }
+        .oc-warning, .oc-caution { border-inline-start-color: #b07d2b; background: #fffbeb; }
+        .oc-warning .oc-header, .oc-caution .oc-header { color: #92400e; }
+        .oc-danger, .oc-error { border-inline-start-color: #b91c1c; background: #fef2f2; }
+        .oc-danger .oc-header, .oc-error .oc-header { color: #b91c1c; }
+      `;
+
+  return `
+    body { background: ${pal.canvasBg}; color: ${pal.textCol}; font-family: ${pal.fontFamily}; font-size: ${px(pal.bodySize)}; line-height: ${pal.lineHeight}; direction: ${dir}; ${pal.justify ? "text-align: justify;" : ""} }
+    .cover-card { background: ${pal.coverBg}; color: ${pal.coverBorder}; }
+    .cover-title { font-family: ${pal.headingFont}; color: ${pal.coverTitle}; }
+    .cover-description { font-family: ${pal.fontFamily}; color: ${pal.coverDesc}; }
+    .toc-card, .page-sheet { background: ${pal.paperBg}; color: ${pal.textCol}; ${cardBorder} }
+    .toc-title { font-family: ${pal.headingFont}; color: ${pal.headingCol}; border-bottom-color: ${pal.accent}; }
+    .toc-text { color: ${pal.isDark ? pal.textCol : pal.headingCol}; }
+    .toc-num { color: ${pal.isDark ? pal.headingCol : pal.accent}; }
+    .page-sheet { padding: ${padding}; }
+    .page-header { color: ${pal.muted}; ${pal.paperBorder ? `border-bottom-color: ${pal.paperBorder};` : ""} ${isDense ? "font-weight: 600;" : ""} }
+    h1, h2, h3, h4, h5, h6 { font-family: ${pal.headingFont}; }
+    h1 { font-size: ${px(h1Size)}; color: ${pal.headingCol}; border-bottom: ${isDense ? "1.5px" : "2px"} solid ${pal.accent}; padding-bottom: ${isDense ? "4px" : "8px"}; margin: 0 0 ${isDense ? "10px" : "14px"}; }
+    h2 { ${h2Css} }
+    h3 { font-size: ${px(h3Size)}; color: ${pal.subheadingCol}; border-inline-start: 3px solid ${pal.accent}; padding-inline-start: 9px; margin: ${isDense ? "10px 0 4px" : "14px 0 6px"}; }
+    h4, h5, h6 { color: ${pal.subheadingCol}; font-weight: 600; margin: ${isDense ? "8px 0 4px" : "12px 0 5px"}; }
+    h4 { font-size: ${px(h4Size)}; }
+    h5 { font-size: ${px(h5Size)}; }
+    h6 { font-size: ${px(h6Size)}; }
+    strong { color: ${pal.strongCol}; }
+    .page-sheet ul, .page-sheet ol { padding-inline-start: ${isDense ? "16px" : "18px"}; margin: ${isDense ? "10px 0" : "12px 0"}; }
+    .page-sheet li { margin: ${isDense ? "6px 0" : "8px 0"}; }
+    .page-sheet li > ul { padding-inline-start: ${isDense ? "12px" : "13px"}; margin: ${isDense ? "5px 0" : "6px 0"}; border-inline-start: 1px solid ${pal.listGuide}; }
+    .page-sheet li > ol { padding-inline-start: ${isDense ? "18px" : "20px"}; margin: ${isDense ? "5px 0" : "6px 0"}; border-inline-start: 1px solid ${pal.listGuide}; }
+    mark { background: ${pal.markBg}; color: ${pal.markFg}; padding: ${isDense ? "0 3px" : "1px 4px"}; border-radius: ${isDense ? "2px" : "3px"}; }
+    .wikilink { color: ${pal.isDark ? pal.headingCol : pal.accent}; border-bottom: 1px dashed ${pal.accent}; }
+    code { font-family: "JetBrains Mono", monospace; font-size: ${px(isDense ? 10.8 : 11.5)}; background: ${pal.inlineCodeBg}; color: ${pal.inlineCodeFg}; padding: ${isDense ? "1px 4px" : "2px 5px"}; border-radius: ${isDense ? "3px" : "4px"}; }
+    pre { background: ${pal.codeBg}; border: 1px solid ${pal.codeBorder}; border-radius: ${pal.isDark ? "8px" : isDense ? "5px" : "6px"}; padding: ${isDense ? "10px" : "12px"}; font-size: ${px(isDense ? 10.8 : 11.5)}; color: ${pal.codeFg}; }
+    blockquote { padding: ${isDense ? "7px 12px" : "10px 14px"}; border-inline-start: ${isDense ? "2.5px" : "3px"} solid ${pal.accent}; background: ${pal.quoteBg}; border-radius: ${pal.isDark ? "6px" : "4px"}; color: ${pal.quoteText}; }
+    hr { border: none; height: 1px; background: ${pal.accent}; opacity: 0.55; margin: 16px 28%; }
+    table { width: 100%; border-collapse: collapse; margin: ${isDense ? "8px 0" : "12px 0"}; font-size: ${px(isDense ? 11.2 : 12.5)}; }
+    th, td { border: 1px solid ${pal.tableBorder}; padding: ${isDense ? "4px 7px" : "7px 10px"}; text-align: start; }
+    th { background: ${pal.tableHdrBg}; color: ${pal.headingCol}; font-family: ${pal.headingFont}; font-weight: 600; }
+    .quran-callout { margin: ${isDense ? "10px 0" : "14px 0"}; background: ${pal.quranBg}; border: 1px solid ${pal.tableBorder}; border-right: ${isDense ? "3px" : "4px"} solid ${pal.quranBorder}; border-radius: ${pal.isDark ? "8px" : isDense ? "4px" : "6px"}; padding: ${isDense ? "8px 12px" : "12px 16px"}; text-align: center; }
+    .qc-header { color: ${pal.quranHdr}; font-weight: 700; font-size: ${px(12)}; margin-bottom: 4px; }
+    .qc-text { font-family: "Amiri", serif; font-size: ${px(isDense ? 16 : 17)}; color: ${pal.quranText}; direction: rtl; }
+    ${ocCss}
+  `;
+}
+
 function getPreviewThemeCss(
   theme: PdfTheme,
   dir: string,
@@ -970,119 +1447,7 @@ function getPreviewThemeCss(
   if (arabicPalette) {
     return buildArabicPreviewCss(arabicPalette, dir, padding, px);
   }
-
-  switch (theme) {
-    case "minimal-dark":
-      return `
-        body { background: #090b0f; color: #e2e8f0; font-family: "Inter", sans-serif; font-size: ${px(13.5)}; line-height: 1.7; direction: ${dir}; }
-        .cover-card { background: #11141c; color: #6366f1; }
-        .cover-title { color: #eef2ff; }
-        .cover-description { color: #cbd5e1; }
-        .toc-card, .page-sheet { background: #0f1115; color: #e2e8f0; border: 1px solid #262b36; }
-        .toc-title { color: #c7d2fe; border-bottom-color: #6366f1; }
-        .toc-num { color: #818cf8; }
-        .page-sheet { padding: ${padding}; }
-        .page-header { color: #818cf8; border-bottom-color: #262b36; }
-        h1 { font-size: ${px(20)}; color: #f8fafc; border-bottom: 2px solid #6366f1; padding-bottom: 8px; margin: 0 0 14px; }
-        h2 { font-size: ${px(16.5)}; color: #c7d2fe; border-bottom: 1px solid #262b36; padding-bottom: 5px; margin: 18px 0 8px; }
-        h3 { font-size: ${px(14)}; color: #e2e8f0; margin: 14px 0 6px; }
-        h4, h5, h6 { color: #e2e8f0; font-weight: 600; margin: 12px 0 5px; }
-        h4 { font-size: ${px(13)}; }
-        h5 { font-size: ${px(12.2)}; }
-        h6 { font-size: ${px(11.6)}; }
-        .page-sheet ul, .page-sheet ol { padding-inline-start: 18px; margin: 12px 0; }
-        .page-sheet li { margin: 8px 0; }
-        .page-sheet li > ul { padding-inline-start: 13px; margin: 6px 0; border-inline-start: 1px solid #2e3545; }
-        .page-sheet li > ol { padding-inline-start: 20px; margin: 6px 0; border-inline-start: 1px solid #2e3545; }
-        mark { background: #4c3b11; color: #fef3c7; padding: 1px 4px; border-radius: 3px; }
-        .wikilink { color: #818cf8; border-bottom: 1px dashed #6366f1; }
-        code { font-family: "JetBrains Mono", monospace; font-size: ${px(11.5)}; background: #1c2029; color: #818cf8; padding: 2px 5px; border-radius: 4px; }
-        pre { background: #161920; border: 1px solid #262b36; border-radius: 8px; padding: 12px; font-size: ${px(11.5)}; color: #e2e8f0; }
-        blockquote { padding: 10px 14px; border-inline-start: 3px solid #6366f1; background: #161920; border-radius: 6px; color: #cbd5e1; }
-        table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: ${px(12.5)}; }
-        th, td { border: 1px solid #262b36; padding: 7px 10px; text-align: start; }
-        th { background: #161920; color: #f8fafc; }
-        .obsidian-callout { margin: 12px 0; padding: 10px 14px; border-radius: 8px; border-inline-start: 3px solid #6366f1; background: #161920; }
-        .oc-header { font-weight: 600; font-size: ${px(12)}; color: #818cf8; margin-bottom: 4px; }
-        .oc-tip, .oc-hint { border-inline-start-color: #10b981; }
-        .oc-tip .oc-header { color: #34d399; }
-        .quran-callout { margin: 14px 0; background: #151e1a; border: 1px solid #354b40; border-right: 4px solid #d4af37; border-radius: 8px; padding: 12px 16px; text-align: center; }
-        .qc-header { color: #d4af37; font-weight: 700; font-size: ${px(12)}; margin-bottom: 4px; }
-        .qc-text { font-family: "Amiri", serif; font-size: ${px(17)}; color: #f8f5ec; direction: rtl; }
-      `;
-    case "compact-study-sheet":
-      return `
-        body { background: #d4d8e0; color: #111827; font-family: "Inter", sans-serif; font-size: ${px(12)}; line-height: 1.48; direction: ${dir}; }
-        .cover-card { background: #1e293b; color: #818cf8; }
-        .cover-title { color: #f8fafc; }
-        .cover-description { color: #cbd5e1; }
-        .toc-card, .page-sheet { background: #ffffff; color: #111827; }
-        .toc-title { color: #312e81; border-bottom-color: #4f46e5; }
-        .toc-num { color: #4f46e5; }
-        .page-sheet { padding: ${padding}; }
-        .page-header { color: #4f46e5; font-weight: 600; }
-        h1 { font-size: ${px(16.5)}; border-bottom: 1.5px solid #4f46e5; padding-bottom: 4px; margin: 0 0 10px; }
-        h2 { font-size: ${px(13.5)}; color: #312e81; background: #eef2ff; padding: 4px 8px; border-radius: 4px; margin: 12px 0 6px; }
-        h3 { font-size: ${px(12.5)}; color: #1f2937; margin: 10px 0 4px; }
-        h4, h5, h6 { color: #1f2937; font-weight: 600; margin: 8px 0 4px; }
-        h4 { font-size: ${px(11.8)}; }
-        h5 { font-size: ${px(11.2)}; }
-        h6 { font-size: ${px(10.8)}; }
-        .page-sheet ul, .page-sheet ol { padding-inline-start: 16px; margin: 10px 0; }
-        .page-sheet li { margin: 6px 0; }
-        .page-sheet li > ul { padding-inline-start: 12px; margin: 5px 0; border-inline-start: 1px solid #cbd5e1; }
-        .page-sheet li > ol { padding-inline-start: 18px; margin: 5px 0; border-inline-start: 1px solid #cbd5e1; }
-        mark { background: #fef08a; padding: 0 3px; border-radius: 2px; }
-        .wikilink { color: #4f46e5; border-bottom: 1px dashed #4f46e5; }
-        code { font-family: "JetBrains Mono", monospace; font-size: ${px(10.8)}; background: #f3f4f6; padding: 1px 4px; border-radius: 3px; }
-        pre { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 5px; padding: 10px; font-size: ${px(10.8)}; color: #111827; }
-        blockquote { padding: 7px 12px; border-inline-start: 2.5px solid #4f46e5; background: #f8fafc; border-radius: 4px; }
-        table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: ${px(11.2)}; }
-        th, td { border: 1px solid #d1d5db; padding: 4px 7px; text-align: start; }
-        th { background: #f3f4f6; }
-        .obsidian-callout { margin: 8px 0; padding: 7px 10px; border-radius: 5px; border-inline-start: 3px solid #4f46e5; background: #eef2ff; }
-        .oc-header { font-weight: 700; font-size: ${px(11)}; color: #3730a3; }
-        .quran-callout { margin: 10px 0; background: #fbf6e6; border-right: 3px solid #d4af37; padding: 8px 12px; text-align: center; border-radius: 4px; }
-        .qc-text { font-family: "Amiri", serif; font-size: ${px(16)}; direction: rtl; }
-      `;
-    case "academic-clean":
-    default:
-      return `
-        body { background: #d4d8e0; color: #18181b; font-family: "Inter", sans-serif; font-size: ${px(13.5)}; line-height: 1.68; direction: ${dir}; }
-        .cover-card { background: #1e293b; color: #818cf8; }
-        .cover-title { color: #f8fafc; }
-        .cover-description { color: #cbd5e1; }
-        .toc-card, .page-sheet { background: #ffffff; color: #18181b; }
-        .toc-title { color: #0f172a; border-bottom-color: #6366f1; }
-        .toc-num { color: #6366f1; }
-        .page-sheet { padding: ${padding}; }
-        .page-header { color: #64748b; }
-        h1 { font-size: ${px(20)}; color: #0f172a; border-bottom: 2px solid #6366f1; padding-bottom: 8px; margin: 0 0 14px; }
-        h2 { font-size: ${px(16.5)}; color: #1e293b; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px; margin: 18px 0 8px; }
-        h3 { font-size: ${px(14)}; color: #334155; margin: 14px 0 6px; }
-        h4, h5, h6 { color: #334155; font-weight: 600; margin: 12px 0 5px; }
-        h4 { font-size: ${px(13)}; }
-        h5 { font-size: ${px(12.2)}; }
-        h6 { font-size: ${px(11.6)}; }
-        .page-sheet ul, .page-sheet ol { padding-inline-start: 18px; margin: 12px 0; }
-        .page-sheet li { margin: 8px 0; }
-        .page-sheet li > ul { padding-inline-start: 13px; margin: 6px 0; border-inline-start: 1px solid #cbd5e1; }
-        .page-sheet li > ol { padding-inline-start: 20px; margin: 6px 0; border-inline-start: 1px solid #cbd5e1; }
-        mark { background: #fef08a; color: #18181b; padding: 1px 4px; border-radius: 3px; }
-        .wikilink { color: #4f46e5; border-bottom: 1px dashed #6366f1; }
-        code { font-family: "JetBrains Mono", monospace; font-size: ${px(11.5)}; background: #f1f5f9; color: #4338ca; padding: 2px 5px; border-radius: 4px; }
-        pre { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px; font-size: ${px(11.5)}; color: #0f172a; }
-        blockquote { padding: 10px 14px; border-inline-start: 3px solid #6366f1; background: #f8fafc; border-radius: 4px; color: #334155; }
-        table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: ${px(12.5)}; }
-        th, td { border: 1px solid #e2e8f0; padding: 7px 10px; text-align: start; }
-        th { background: #f1f5f9; font-weight: 600; }
-        .obsidian-callout { margin: 12px 0; padding: 10px 14px; border-radius: 6px; border-inline-start: 3.5px solid #6366f1; background: #eef2ff; }
-        .oc-header { font-weight: 650; font-size: ${px(12)}; color: #3730a3; margin-bottom: 4px; }
-        .oc-tip { border-inline-start-color: #10b981; background: #ecfdf5; }
-        .oc-tip .oc-header { color: #065f46; }
-        .quran-callout { margin: 14px 0; background: #fbf6e6; border: 1px solid #dcc792; border-right: 4px solid #d4af37; border-radius: 6px; padding: 12px 16px; text-align: center; }
-        .qc-header { color: #123a2c; font-weight: 700; font-size: ${px(12)}; margin-bottom: 4px; }
-        .qc-text { font-family: "Amiri", serif; font-size: ${px(17)}; color: #262626; direction: rtl; }
-      `;
-  }
+  const ltrPalette =
+    LTR_PREVIEW_PALETTES[theme] ?? LTR_PREVIEW_PALETTES["academic-clean"]!;
+  return buildLtrPreviewCss(ltrPalette, dir, padding, px);
 }

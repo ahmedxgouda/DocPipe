@@ -86,7 +86,7 @@ export const MarkdownSplitView: React.FC<MarkdownSplitViewProps> = ({
           value={markdownText}
           onChange={(e) => onMarkdownTextChange(e.target.value)}
           spellCheck={false}
-          placeholder="Write or drop Obsidian Markdown here..."
+          placeholder={t.mdEditorPlaceholder}
           className="w-full flex-1 resize-none bg-transparent p-4 font-mono text-[13px] leading-relaxed text-foreground outline-none placeholder:text-muted-foreground/50"
         />
 

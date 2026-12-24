@@ -227,6 +227,101 @@ fn transform_obsidian_chunk(chunk: &str, highlight_re: &Regex, wikilink_re: &Reg
         .to_string()
 }
 
+/// Convert `<br>`, `<br/>`, `<br />` tags (outside inline code spans) into `<br/>`,
+/// while escaping all other HTML and applying Obsidian inline formatting (`==mark==`, `[[link]]`, `**bold**`, `` `code` ``).
+pub(super) fn format_inline_obsidian_with_br(raw: &str) -> String {
+    let code_span_re = Regex::new(r"`[^`]+`").expect("valid inline code span regex");
+    let br_re = Regex::new(r"(?i)<br\s*/?>").expect("valid br regex");
+
+    let mut out = String::with_capacity(raw.len() + 16);
+    let mut last = 0;
+
+    for cm in code_span_re.find_iter(raw) {
+        let chunk = &raw[last..cm.start()];
+        append_non_code_with_br(&mut out, chunk, &br_re);
+        let code_inner = &cm.as_str()[1..cm.as_str().len() - 1];
+        out.push_str("<code>");
+        out.push_str(&escape_html(code_inner));
+        out.push_str("</code>");
+        last = cm.end();
+    }
+    append_non_code_with_br(&mut out, &raw[last..], &br_re);
+    out
+}
+
+fn append_non_code_with_br(out: &mut String, chunk: &str, br_re: &Regex) {
+    let mut pos = 0;
+    for m in br_re.find_iter(chunk) {
+        out.push_str(&format_inline_obsidian(&escape_html(&chunk[pos..m.start()])));
+        out.push_str("<br/>");
+        pos = m.end();
+    }
+    out.push_str(&format_inline_obsidian(&escape_html(&chunk[pos..])));
+}
+
+/// Returns `Some(n)` if `line` consists solely of whitespace and `n >= 1` `<br>` tags.
+fn count_only_br_tags(line: &str) -> Option<usize> {
+    let br_re = Regex::new(r"(?i)<br\s*/?>").expect("valid br regex");
+    let count = br_re.find_iter(line).count();
+    if count > 0 && br_re.replace_all(line, "").trim().is_empty() {
+        Some(count)
+    } else {
+        None
+    }
+}
+
+/// Prevent standalone `<br>` lines at the start of a block (after a blank line or document start)
+/// from opening a CommonMark Type 7 HTML block that swallows subsequent Markdown lines.
+pub(crate) fn isolate_standalone_br_lines(text: &str) -> String {
+    let prefix_re = Regex::new(r"^((?:\s*>\s?)*)").expect("valid quote prefix regex");
+    let lines: Vec<&str> = text.lines().collect();
+    let mut out: Vec<String> = Vec::with_capacity(lines.len() + 8);
+    let mut in_fence = false;
+
+    for (i, line) in lines.iter().enumerate() {
+        let trimmed = line.trim_start();
+        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
+            in_fence = !in_fence;
+            out.push((*line).to_string());
+            continue;
+        }
+        if in_fence {
+            out.push((*line).to_string());
+            continue;
+        }
+
+        out.push((*line).to_string());
+
+        let prefix = prefix_re
+            .find(line)
+            .map(|m| m.as_str())
+            .unwrap_or("");
+        let rest = &line[prefix.len()..];
+        if count_only_br_tags(rest).is_some() {
+            let prev_is_blank = if i == 0 {
+                true
+            } else {
+                let prev = lines[i - 1];
+                let prev_prefix = prefix_re.find(prev).map(|m| m.as_str()).unwrap_or("");
+                prev[prev_prefix.len()..].trim().is_empty()
+            };
+            if prev_is_blank {
+                if let Some(next) = lines.get(i + 1) {
+                    let next_prefix = prefix_re.find(next).map(|m| m.as_str()).unwrap_or("");
+                    let same_quote_depth =
+                        prefix.chars().filter(|&c| c == '>').count()
+                            == next_prefix.chars().filter(|&c| c == '>').count();
+                    if same_quote_depth && !next[next_prefix.len()..].trim().is_empty() {
+                        out.push(prefix.trim_end().to_string());
+                    }
+                }
+            }
+        }
+    }
+
+    out.join("\n")
+}
+
 /// Convert ALL Obsidian `> [!type][+-]? Title` callouts into single-line HTML blocks surrounded
 /// by blank lines so CommonMark never swallows surrounding text, code blocks, or blockquotes.
 pub(super) fn preprocess_callouts(
@@ -268,16 +363,28 @@ pub(super) fn preprocess_callouts(
                     out.push(String::new());
                 }
 
+                let first_non_empty = body_lines.iter().position(|v| !v.trim().is_empty());
+                let last_non_empty = body_lines.iter().rposition(|v| !v.trim().is_empty());
+                let mut parts: Vec<String> = Vec::new();
+                if let (Some(start), Some(end)) = (first_non_empty, last_non_empty) {
+                    for line in &body_lines[start..=end] {
+                        if line.trim().is_empty() {
+                            parts.push(String::new());
+                        } else if let Some(br_count) = count_only_br_tags(line) {
+                            for _ in 0..br_count {
+                                parts.push(String::new());
+                            }
+                        } else {
+                            parts.push(resolver.render_inline(line));
+                        }
+                    }
+                }
+
                 if ctype == "quran" {
-                    let verses: Vec<String> = body_lines
-                        .iter()
-                        .filter(|v| !v.trim().is_empty())
-                        .map(|v| resolver.render_inline(v))
-                        .collect();
                     let header_html = format_inline_obsidian(&escape_html(header));
                     out.push(format!(
                         r#"<div class="quran-callout"><div class="qc-header">{header_html}</div><div class="qc-text">{}</div></div>"#,
-                        verses.join("<br/>")
+                        parts.join("<br/>")
                     ));
                 } else {
                     let cls = format!("oc-{}", cls_clean_re.replace_all(&ctype, ""));
@@ -294,11 +401,6 @@ pub(super) fn preprocess_callouts(
                             format_inline_obsidian(&escape_html(&title))
                         )
                     };
-                    let parts: Vec<String> = body_lines
-                        .iter()
-                        .filter(|v| !v.trim().is_empty())
-                        .map(|v| resolver.render_inline(v))
-                        .collect();
                     let body_html = if parts.is_empty() {
                         String::new()
                     } else {

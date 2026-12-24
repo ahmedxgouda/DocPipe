@@ -17,8 +17,13 @@ pub mod arabic_midnight;
 pub mod arabic_olive_dark;
 pub mod arabic_parchment;
 pub mod compact_study_sheet;
+pub mod editorial_serif;
+pub mod forest_sage;
 pub mod islamic_cover;
 pub mod minimal_dark;
+pub mod nord_slate;
+pub mod obsidian_amber;
+pub mod sepia_reader;
 pub mod spec;
 
 pub use spec::{callout_colors_for_mode, ThemeColors, ThemeLayout, ThemeSpec, ThemeTypography};
@@ -35,9 +40,14 @@ pub fn resolve_theme(theme: PdfTheme) -> &'static ThemeSpec {
         PdfTheme::ArabicCrimson => &arabic_crimson::THEME,
         PdfTheme::ArabicMidnight => &arabic_midnight::THEME,
         PdfTheme::ArabicOliveDark => &arabic_olive_dark::THEME,
-        PdfTheme::MinimalDark => &minimal_dark::THEME,
-        PdfTheme::CompactStudySheet => &compact_study_sheet::THEME,
         PdfTheme::AcademicClean => &academic_clean::THEME,
+        PdfTheme::EditorialSerif => &editorial_serif::THEME,
+        PdfTheme::SepiaReader => &sepia_reader::THEME,
+        PdfTheme::ForestSage => &forest_sage::THEME,
+        PdfTheme::MinimalDark => &minimal_dark::THEME,
+        PdfTheme::NordSlate => &nord_slate::THEME,
+        PdfTheme::ObsidianAmber => &obsidian_amber::THEME,
+        PdfTheme::CompactStudySheet => &compact_study_sheet::THEME,
     }
 }
 
@@ -51,6 +61,11 @@ pub const ALL_THEMES: &[&ThemeSpec] = &[
     &arabic_midnight::THEME,
     &arabic_olive_dark::THEME,
     &academic_clean::THEME,
+    &editorial_serif::THEME,
+    &sepia_reader::THEME,
+    &forest_sage::THEME,
     &minimal_dark::THEME,
+    &nord_slate::THEME,
+    &obsidian_amber::THEME,
     &compact_study_sheet::THEME,
 ];

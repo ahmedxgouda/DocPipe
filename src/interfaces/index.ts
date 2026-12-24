@@ -10,6 +10,7 @@ export type { CardSubmission } from "./card-submission";
 export type { FieldMapping } from "./field-mapping";
 export type { ImageOptions } from "./image-options";
 export type { ImageReadyEvent } from "./image-ready-event";
+export type { LtrPreviewPalette } from "./ltr-preview-palette";
 export type { MarkdownLayoutMetrics } from "./markdown-layout-metrics";
 export type { MarkdownOptions } from "./markdown-options";
 export type { MarkdownPdfResult } from "./markdown-pdf-result";

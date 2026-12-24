@@ -1,10 +1,10 @@
 use super::markup::{
-    emit_typst_image, escape_typst, escape_typst_string, format_callout_line,
-    format_text_with_obsidian,
+    count_br_tags, count_only_br_tags, emit_typst_image, escape_typst, escape_typst_string,
+    format_callout_line, format_text_with_obsidian,
 };
 use crate::markdown::{
-    default_callout_title, normalize_headings, strip_obsidian_comments, strip_yaml_frontmatter,
-    VaultImageResolver,
+    default_callout_title, isolate_standalone_br_lines, normalize_headings,
+    strip_obsidian_comments, strip_yaml_frontmatter, VaultImageResolver,
 };
 use crate::themes::ThemeSpec;
 use crate::types::MarkdownOptions;
@@ -88,22 +88,38 @@ fn extract_obsidian_callouts(
             if let Some(caps) = callout_re.captures(lines[i]) {
                 let ctype = caps[1].to_lowercase();
                 let header = caps[3].trim();
-                let mut body_lines = Vec::new();
+                let mut raw_body_lines = Vec::new();
                 i += 1;
                 while i < lines.len() && lines[i].trim_start().starts_with('>') {
                     let line_clean = quote_prefix_re.replace(lines[i], "");
-                    if !line_clean.trim().is_empty() {
-                        body_lines.push(format_callout_line(
-                            line_clean.as_ref(),
-                            resolver,
-                            vfiles,
-                            is_rtl,
-                        ));
-                    }
+                    raw_body_lines.push(line_clean.into_owned());
                     i += 1;
                 }
 
-                let joined_body = body_lines.join(" \\\n");
+                // Trim leading and trailing purely-empty lines while preserving interior blank lines & `<br>` spacers.
+                let first_non_empty = raw_body_lines.iter().position(|l| !l.trim().is_empty());
+                let last_non_empty = raw_body_lines.iter().rposition(|l| !l.trim().is_empty());
+                let mut body_lines = Vec::new();
+                if let (Some(start), Some(end)) = (first_non_empty, last_non_empty) {
+                    for line_clean in &raw_body_lines[start..=end] {
+                        if line_clean.trim().is_empty() {
+                            body_lines.push("#sym.zws".to_string());
+                        } else if let Some(br_count) = count_only_br_tags(line_clean) {
+                            for _ in 0..br_count {
+                                body_lines.push("#sym.zws".to_string());
+                            }
+                        } else {
+                            body_lines.push(format_callout_line(
+                                line_clean,
+                                resolver,
+                                vfiles,
+                                is_rtl,
+                            ));
+                        }
+                    }
+                }
+
+                let joined_body = body_lines.join("#linebreak()\n");
                 let typst_callout = if ctype == "quran" {
                     format!(
                         "\n#quran_box([{}], [{}])\n",
@@ -148,7 +164,9 @@ pub(super) fn markdown_to_typst_body(
     vfiles: &mut HashMap<String, Vec<u8>>,
     is_rtl: bool,
 ) -> (String, usize) {
-    let cleaned = normalize_headings(&strip_obsidian_comments(&strip_yaml_frontmatter(markdown)));
+    let cleaned = isolate_standalone_br_lines(&normalize_headings(&strip_obsidian_comments(
+        &strip_yaml_frontmatter(markdown),
+    )));
     let (processed_md, callout_blocks) =
         extract_obsidian_callouts(&cleaned, theme, resolver, vfiles, is_rtl);
 
@@ -223,6 +241,7 @@ pub(super) fn markdown_to_typst_body(
     let mut in_code_block = false;
     let mut code_buf = String::new();
     let mut list_stack: Vec<Option<u64>> = Vec::new();
+    let mut last_was_break = false;
 
     // Table builder state
     let mut in_table = false;
@@ -325,8 +344,11 @@ pub(super) fn markdown_to_typst_body(
             Event::End(TagEnd::Heading(_)) => {
                 target.push_str("\n\n");
             }
-            Event::Start(Tag::Paragraph) => {}
+            Event::Start(Tag::Paragraph) => {
+                last_was_break = false;
+            }
             Event::End(TagEnd::Paragraph) => {
+                last_was_break = false;
                 if !in_cell {
                     if list_stack.is_empty() {
                         target.push_str("\n\n");
@@ -336,9 +358,11 @@ pub(super) fn markdown_to_typst_body(
                 }
             }
             Event::Start(Tag::BlockQuote(_)) => {
+                last_was_break = false;
                 target.push_str("\n#quote_box[\n");
             }
             Event::End(TagEnd::BlockQuote(_)) => {
+                last_was_break = false;
                 target.push_str("\n]\n\n");
             }
             Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(_)))
@@ -398,13 +422,26 @@ pub(super) fn markdown_to_typst_body(
                 pending_md_image_alt.clear();
             }
             Event::Code(c) => {
+                last_was_break = false;
                 target.push_str(&format!("#inline_code(\"{}\")", escape_typst_string(&c)));
             }
             Event::Rule => {
+                last_was_break = false;
                 target.push_str("\n#fancy_hr()\n\n");
             }
-            Event::SoftBreak => target.push(' '),
-            Event::HardBreak => target.push_str(" \\\n"),
+            Event::SoftBreak => {
+                if !last_was_break {
+                    target.push(' ');
+                }
+            }
+            Event::HardBreak => {
+                if last_was_break {
+                    target.push_str("#sym.zws#linebreak()\n");
+                } else {
+                    target.push_str("#linebreak()\n");
+                }
+                last_was_break = true;
+            }
             Event::Start(Tag::Table(aligns)) => {
                 in_table = true;
                 table_alignments = aligns;
@@ -486,10 +523,14 @@ pub(super) fn markdown_to_typst_body(
                 if let Some(caps) = callout_ph_re.captures(s.trim()) {
                     if let Ok(idx) = caps[1].parse::<usize>() {
                         if let Some(block) = callout_blocks.get(idx) {
+                            last_was_break = false;
                             target.push_str(block);
                             continue;
                         }
                     }
+                }
+                if !s.trim().is_empty() {
+                    last_was_break = false;
                 }
                 if inline_ph_re.is_match(s) {
                     let mut last = 0;
@@ -515,7 +556,26 @@ pub(super) fn markdown_to_typst_body(
                     target.push_str(&format_text_with_obsidian(s));
                 }
             }
-            Event::Html(_) | Event::InlineHtml(_) => {}
+            Event::InlineHtml(html) => {
+                let br_count = count_br_tags(html.as_ref());
+                for _ in 0..br_count {
+                    if last_was_break {
+                        target.push_str("#sym.zws#linebreak()");
+                    } else {
+                        target.push_str("#linebreak()");
+                    }
+                    last_was_break = true;
+                }
+            }
+            Event::Html(html) => {
+                let br_count = count_br_tags(html.as_ref());
+                if br_count > 0 {
+                    for _ in 0..br_count {
+                        target.push_str("\n#v(0.9em)\n");
+                    }
+                    last_was_break = false;
+                }
+            }
             _ => {}
         }
     }

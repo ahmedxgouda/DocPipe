@@ -1,4 +1,4 @@
-use super::obsidian::{escape_html, format_inline_obsidian};
+use super::obsidian::{escape_html, format_inline_obsidian_with_br};
 use regex::Regex;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -231,7 +231,7 @@ impl VaultImageResolver {
         for caps in combined_re.captures_iter(&step1) {
             let m = caps.get(0).unwrap();
             let prefix = &step1[pos..m.start()];
-            out.push_str(&format_inline_obsidian(&escape_html(prefix)));
+            out.push_str(&format_inline_obsidian_with_br(prefix));
             if let Some(w_name) = caps.get(1) {
                 let extra = caps.get(2).map(|c| c.as_str()).unwrap_or("");
                 out.push_str(&self.img_html(w_name.as_str(), extra));
@@ -241,7 +241,7 @@ impl VaultImageResolver {
             }
             pos = m.end();
         }
-        out.push_str(&format_inline_obsidian(&escape_html(&step1[pos..])));
+        out.push_str(&format_inline_obsidian_with_br(&step1[pos..]));
         out
     }
 

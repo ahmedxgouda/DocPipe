@@ -1,8 +1,8 @@
 use super::image_resolver::VaultImageResolver;
 use super::obsidian::{
-    escape_html, fix_horizontal_rules, normalize_headings, preprocess_callouts,
-    preprocess_obsidian_inline_syntax, separate_blockquotes_and_fences, strip_obsidian_comments,
-    strip_yaml_frontmatter,
+    escape_html, fix_horizontal_rules, isolate_standalone_br_lines, normalize_headings,
+    preprocess_callouts, preprocess_obsidian_inline_syntax, separate_blockquotes_and_fences,
+    strip_obsidian_comments, strip_yaml_frontmatter,
 };
 use super::theme_css::build_theme_css;
 use super::toc::{add_heading_ids, build_toc_html, TocEntry};
@@ -50,7 +50,7 @@ fn compile_markdown_with_missing(
     let mut resolver = VaultImageResolver::new(source_path, custom_images_dir, is_rtl);
 
     let step0 = strip_obsidian_comments(&strip_yaml_frontmatter(markdown));
-    let step1 = normalize_headings(&step0);
+    let step1 = isolate_standalone_br_lines(&normalize_headings(&step0));
     let step2 = preprocess_callouts(&step1, &mut resolver, is_rtl);
     let step3 = resolver.resolve_document_images(&step2);
     let step4 = preprocess_obsidian_inline_syntax(&step3);

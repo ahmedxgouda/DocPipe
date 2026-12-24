@@ -7,5 +7,10 @@ export type PdfTheme =
   | "arabic-midnight"
   | "arabic-olive-dark"
   | "academic-clean"
+  | "editorial-serif"
+  | "sepia-reader"
+  | "forest-sage"
   | "minimal-dark"
+  | "nord-slate"
+  | "obsidian-amber"
   | "compact-study-sheet";

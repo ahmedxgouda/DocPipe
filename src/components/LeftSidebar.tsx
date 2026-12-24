@@ -89,6 +89,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   const [newTag, setNewTag] = useState("");
   const [newDeckName, setNewDeckName] = useState("");
   const [showNewDeckInput, setShowNewDeckInput] = useState(false);
+  const [themeFilter, setThemeFilter] = useState<"all" | "en" | "ar">("all");
   const [titleDraft, setTitleDraft] = useState(markdownOpts.title);
   const [descriptionDraft, setDescriptionDraft] = useState(
     markdownOpts.description
@@ -245,7 +246,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                   {t.bookTitle}
                 </label>
                 <Input
-                  dir={markdownOpts.rtl ? "rtl" : "ltr"}
+                  dir={uiLocale === "ar" ? "rtl" : "ltr"}
                   value={titleDraft}
                   onChange={(e) => setTitleDraft(e.target.value)}
                   onBlur={commitTitle}
@@ -254,7 +255,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                       e.currentTarget.blur();
                     }
                   }}
-                  placeholder="مذكرة دراسية"
+                  placeholder={t.bookTitlePlaceholder}
                 />
               </div>
               <div className="space-y-1">
@@ -262,7 +263,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                   {t.coverDesc}
                 </label>
                 <Input
-                  dir={markdownOpts.rtl ? "rtl" : "ltr"}
+                  dir={uiLocale === "ar" ? "rtl" : "ltr"}
                   value={descriptionDraft}
                   onChange={(e) => setDescriptionDraft(e.target.value)}
                   onBlur={commitDescription}
@@ -271,18 +272,49 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                       e.currentTarget.blur();
                     }
                   }}
-                  placeholder="ملخص منظم للمراجعة والحفظ"
+                  placeholder={t.coverDescPlaceholder}
                 />
               </div>
             </div>
 
             {/* Built-in CSS / PDF Themes */}
             <div className="space-y-1.5">
-              <label className="text-[11px] font-medium text-muted-foreground">
-                {t.pdfTheme}
-              </label>
-              <div className="space-y-1.5">
-                {PDF_THEMES.map((themeItem) => {
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-[11px] font-medium text-muted-foreground">
+                  {t.pdfTheme}
+                </label>
+                <div className="inline-flex rounded-md border border-border bg-background/60 p-0.5">
+                  {(
+                    [
+                      ["all", t.themeFilterAll],
+                      ["en", t.themeFilterEn],
+                      ["ar", t.themeFilterAr],
+                    ] as const
+                  ).map(([filterKey, label]) => (
+                    <button
+                      key={filterKey}
+                      type="button"
+                      onClick={() => setThemeFilter(filterKey)}
+                      className={cn(
+                        "rounded px-1.5 py-0.5 text-[10px] transition-colors",
+                        themeFilter === filterKey
+                          ? "bg-primary text-primary-foreground font-semibold"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="max-h-[290px] space-y-1.5 overflow-y-auto pe-1">
+                {PDF_THEMES.filter((themeItem) =>
+                  themeFilter === "all"
+                    ? true
+                    : themeFilter === "ar"
+                      ? themeItem.isRtl
+                      : !themeItem.isRtl
+                ).map((themeItem) => {
                   const selected = markdownOpts.theme === themeItem.id;
                   return (
                     <button

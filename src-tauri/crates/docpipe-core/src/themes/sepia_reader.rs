@@ -1,0 +1,47 @@
+use super::spec::{ThemeColors, ThemeLayout, ThemeSpec, ThemeTypography};
+
+pub const THEME: ThemeSpec = ThemeSpec {
+    id: "sepia-reader",
+    colors: ThemeColors {
+        paper_bg: "#f8f3e6",
+        text_col: "#2d241b",
+        heading_col: "#5c3d2e",
+        subheading_col: "#7c533c",
+        accent: "#b7791f",
+        muted: "#7d6b56",
+        cover_bg: "#3f2a1d",
+        cover_border: "#d69e2e",
+        cover_title: "#faf3e0",
+        cover_desc: "#e8dcc4",
+        mark_bg: "#f3dfa2",
+        mark_fg: "#2d241b",
+        code_bg: "#f1e8d4",
+        code_border: "#ddd0b4",
+        code_fg: "#4a3222",
+        quote_bg: "#f2ead7",
+        quote_border: "#b7791f",
+        table_hdr_bg: "#efe5ce",
+        table_border: "#dacba9",
+        quran_bg: "#f6edd9",
+        quran_border: "#b7791f",
+        quran_hdr: "#5c3d2e",
+        quran_text: "#2d241b",
+        bullet_1: "#b7791f",
+        bullet_2: "#7c533c",
+        bullet_3: "#2f855a",
+        bullet_4: "#7d6b56",
+        list_guide: "#dacba9",
+        strong_col: "#462c1e",
+    },
+    typography: ThemeTypography {
+        body_base_pt: 10.4,
+        leading: "0.74em",
+        ..ThemeTypography::LATIN
+    },
+    layout: ThemeLayout {
+        is_dark: false,
+        is_rtl_default: false,
+        page_break_on_h2: false,
+        margin_override: None,
+    },
+};

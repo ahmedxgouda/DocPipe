@@ -15,7 +15,8 @@ pub use toc::TocEntry;
 
 pub(crate) use image_resolver::VaultImageResolver;
 pub(crate) use obsidian::{
-    default_callout_title, normalize_headings, strip_obsidian_comments, strip_yaml_frontmatter,
+    default_callout_title, isolate_standalone_br_lines, normalize_headings,
+    strip_obsidian_comments, strip_yaml_frontmatter,
 };
 
 use crate::cancel::CancelToken;

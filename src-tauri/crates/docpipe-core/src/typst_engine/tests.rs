@@ -14,7 +14,12 @@ fn theme_registry_resolves_all_builtin_themes_consistently() {
         (PdfTheme::ArabicMidnight, "arabic-midnight", true, true, true),
         (PdfTheme::ArabicOliveDark, "arabic-olive-dark", true, true, true),
         (PdfTheme::AcademicClean, "academic-clean", false, false, false),
+        (PdfTheme::EditorialSerif, "editorial-serif", false, false, false),
+        (PdfTheme::SepiaReader, "sepia-reader", false, false, false),
+        (PdfTheme::ForestSage, "forest-sage", false, false, false),
         (PdfTheme::MinimalDark, "minimal-dark", true, false, false),
+        (PdfTheme::NordSlate, "nord-slate", true, false, false),
+        (PdfTheme::ObsidianAmber, "obsidian-amber", true, false, false),
         (
             PdfTheme::CompactStudySheet,
             "compact-study-sheet",
@@ -218,7 +223,12 @@ fn renders_nested_lists_with_guide_lines_across_themes_and_directions() {
 
     let cases = [
         ("en_academic_clean.pdf", en_md, PdfTheme::AcademicClean, false),
+        ("en_editorial_serif.pdf", en_md, PdfTheme::EditorialSerif, false),
+        ("en_sepia_reader.pdf", en_md, PdfTheme::SepiaReader, false),
+        ("en_forest_sage.pdf", en_md, PdfTheme::ForestSage, false),
         ("en_minimal_dark.pdf", en_md, PdfTheme::MinimalDark, false),
+        ("en_nord_slate.pdf", en_md, PdfTheme::NordSlate, false),
+        ("en_obsidian_amber.pdf", en_md, PdfTheme::ObsidianAmber, false),
         ("en_compact.pdf", en_md, PdfTheme::CompactStudySheet, false),
         ("ar_book.pdf", ar_md, PdfTheme::ArabicBook, true),
         ("ar_book_dark.pdf", ar_md, PdfTheme::ArabicBookDark, true),
@@ -419,4 +429,67 @@ fn excludes_full_multipage_toc_and_persists_front_matter_metadata() {
         inspected_toc_only.front_matter_pages,
         rendered_toc_only.front_matter_pages
     );
+}
+
+#[test]
+fn translates_br_line_breaks_and_spaces_in_blockquotes_and_callouts() {
+    let dir = tempfile::tempdir().unwrap();
+    let md = r#"## Blockquotes with Line Breaks
+
+> First line<br>Second line<br/><br />Third line after blank space.
+
+> Paragraph A
+>
+> <br>
+> **Paragraph B** after standalone br.
+
+> Use `<br>` inside inline code safely.
+
+> [!quote] Callout Breaks
+> Alpha<br>Beta
+> <br>
+> Gamma
+>
+> Delta after empty quote line and `<br>` code.
+"#;
+
+    let opts = MarkdownOptions {
+        title: "Blockquote BR Test".to_string(),
+        theme: PdfTheme::EditorialSerif,
+        page_size: PageSize::A5,
+        include_cover: false,
+        include_toc: false,
+        rtl: false,
+        ..Default::default()
+    };
+
+    let built = build_typst_document(md, &opts, true);
+    assert!(
+        built.source.contains("First line#linebreak()Second line#linebreak()#sym.zws#linebreak()Third line after blank space."),
+        "expected inline <br> and <br/><br /> in standard blockquote to translate to Typst linebreaks, got:\n{}",
+        built.source
+    );
+    assert!(
+        built.source.contains("#v(0.9em)") && built.source.contains("#strong[Paragraph B]"),
+        "expected standalone <br> in blockquote to emit spacing without swallowing **Paragraph B**, got:\n{}",
+        built.source
+    );
+    assert!(
+        built.source.contains("#inline_code(\"<br>\")"),
+        "expected inline code `<br>` to stay literal"
+    );
+    assert!(
+        built.source.contains("Alpha#linebreak()Beta#linebreak()\n#sym.zws#linebreak()\nGamma#linebreak()\n#sym.zws#linebreak()\nDelta"),
+        "expected callout <br> and blank quote lines to translate to Typst breaks, got:\n{}",
+        built.source
+    );
+    assert!(
+        !built.source.contains("\\<br\\>"),
+        "raw escaped <br> must never leak into rendered Typst output"
+    );
+
+    let out_pdf = dir.path().join("blockquote_br.pdf");
+    let rendered = render_markdown_to_pdf_typst(md, &opts, &out_pdf, String::new()).unwrap();
+    assert!(rendered.page_count >= 1);
+    assert!(std::fs::metadata(&out_pdf).unwrap().len() > 1024);
 }
