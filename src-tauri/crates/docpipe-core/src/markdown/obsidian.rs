@@ -249,14 +249,27 @@ pub(super) fn format_inline_obsidian_with_br(raw: &str) -> String {
     out
 }
 
+/// Preserve runs of 2+ consecutive ASCII spaces using non-breaking spaces so HTML does not collapse them.
+pub(super) fn preserve_multi_spaces_html(text: &str) -> String {
+    let multi_sp_re = Regex::new(r" {2,}").expect("valid multi-space regex");
+    if !multi_sp_re.is_match(text) {
+        return text.to_string();
+    }
+    multi_sp_re
+        .replace_all(text, |caps: &Captures| "\u{00A0}".repeat(caps[0].len()))
+        .into_owned()
+}
+
 fn append_non_code_with_br(out: &mut String, chunk: &str, br_re: &Regex) {
     let mut pos = 0;
     for m in br_re.find_iter(chunk) {
-        out.push_str(&format_inline_obsidian(&escape_html(&chunk[pos..m.start()])));
+        let piece = preserve_multi_spaces_html(&chunk[pos..m.start()]);
+        out.push_str(&format_inline_obsidian(&escape_html(&piece)));
         out.push_str("<br/>");
         pos = m.end();
     }
-    out.push_str(&format_inline_obsidian(&escape_html(&chunk[pos..])));
+    let tail = preserve_multi_spaces_html(&chunk[pos..]);
+    out.push_str(&format_inline_obsidian(&escape_html(&tail)));
 }
 
 /// Returns `Some(n)` if `line` consists solely of whitespace and `n >= 1` `<br>` tags.

@@ -101,11 +101,26 @@ pub(super) fn count_only_br_tags(line: &str) -> Option<usize> {
     }
 }
 
+/// Preserve runs of 2+ consecutive ASCII spaces as Typst horizontal spacing (`#h(...)`)
+/// while leaving single spaces untouched for normal word wrapping.
+pub(super) fn preserve_multi_spaces_typst(typst_text: &str) -> String {
+    let multi_sp_re = Regex::new(r" {2,}").expect("valid multi-space regex");
+    if !multi_sp_re.is_match(typst_text) {
+        return typst_text.to_string();
+    }
+    multi_sp_re
+        .replace_all(typst_text, |caps: &regex::Captures| {
+            let count = caps[0].len() as f32;
+            format!("#h({:.2}em)", count * 0.32)
+        })
+        .into_owned()
+}
+
 /// Format inline text with Obsidian syntax (`==highlight==`, `[[Note|Alias]]`) and `<br>` tags.
 fn format_text_with_obsidian_and_br(text: &str) -> String {
     let br_re = Regex::new(r"(?i)<br\s*/?>").expect("valid br regex");
     if !br_re.is_match(text) {
-        return format_text_with_obsidian(text);
+        return preserve_multi_spaces_typst(&format_text_with_obsidian(text));
     }
 
     let mut out = String::with_capacity(text.len() + 16);
@@ -115,10 +130,10 @@ fn format_text_with_obsidian_and_br(text: &str) -> String {
     for m in br_re.find_iter(text) {
         let seg = &text[last..m.start()];
         if !seg.trim().is_empty() {
-            out.push_str(&format_text_with_obsidian(seg));
+            out.push_str(&preserve_multi_spaces_typst(&format_text_with_obsidian(seg)));
             prev_was_break = false;
         } else if !seg.is_empty() && !prev_was_break {
-            out.push_str(&format_text_with_obsidian(seg));
+            out.push_str(&preserve_multi_spaces_typst(&format_text_with_obsidian(seg)));
         }
 
         if prev_was_break {
@@ -137,7 +152,9 @@ fn format_text_with_obsidian_and_br(text: &str) -> String {
         } else {
             tail
         };
-        out.push_str(&format_text_with_obsidian(trimmed_tail));
+        out.push_str(&preserve_multi_spaces_typst(&format_text_with_obsidian(
+            trimmed_tail,
+        )));
     }
     out
 }

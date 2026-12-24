@@ -1,8 +1,8 @@
 use super::image_resolver::VaultImageResolver;
 use super::obsidian::{
     escape_html, fix_horizontal_rules, isolate_standalone_br_lines, normalize_headings,
-    preprocess_callouts, preprocess_obsidian_inline_syntax, separate_blockquotes_and_fences,
-    strip_obsidian_comments, strip_yaml_frontmatter,
+    preprocess_callouts, preprocess_obsidian_inline_syntax, preserve_multi_spaces_html,
+    separate_blockquotes_and_fences, strip_obsidian_comments, strip_yaml_frontmatter,
 };
 use super::theme_css::build_theme_css;
 use super::toc::{add_heading_ids, build_toc_html, TocEntry};
@@ -11,7 +11,7 @@ use crate::themes::islamic_cover::{
 };
 use crate::themes::resolve_theme;
 use crate::types::{CoverImageFit, MarkdownOptions};
-use pulldown_cmark::{html, Options, Parser};
+use pulldown_cmark::{html, Event, Options, Parser, Tag, TagEnd};
 use regex::Regex;
 use std::path::Path;
 
@@ -62,7 +62,59 @@ fn compile_markdown_with_missing(
     parser_opts.insert(Options::ENABLE_STRIKETHROUGH);
     parser_opts.insert(Options::ENABLE_TASKLISTS);
 
-    let parser = Parser::new_ext(&step5, parser_opts);
+    let br_re = Regex::new(r"(?i)<br\s*/?>").expect("valid br regex");
+    let mut blockquote_depth: usize = 0;
+    let mut last_was_break = false;
+    let parser = Parser::new_ext(&step5, parser_opts).filter_map(|event| match event {
+        Event::Start(Tag::BlockQuote(kind)) => {
+            blockquote_depth += 1;
+            last_was_break = false;
+            Some(Event::Start(Tag::BlockQuote(kind)))
+        }
+        Event::End(TagEnd::BlockQuote(kind)) => {
+            blockquote_depth = blockquote_depth.saturating_sub(1);
+            last_was_break = false;
+            Some(Event::End(TagEnd::BlockQuote(kind)))
+        }
+        Event::Start(Tag::Paragraph) => {
+            last_was_break = false;
+            Some(Event::Start(Tag::Paragraph))
+        }
+        Event::End(TagEnd::Paragraph) => {
+            last_was_break = false;
+            Some(Event::End(TagEnd::Paragraph))
+        }
+        Event::SoftBreak if blockquote_depth > 0 => {
+            if last_was_break {
+                None
+            } else {
+                last_was_break = true;
+                Some(Event::HardBreak)
+            }
+        }
+        Event::HardBreak => {
+            last_was_break = true;
+            Some(Event::HardBreak)
+        }
+        Event::InlineHtml(html_seg) => {
+            if br_re.is_match(html_seg.as_ref()) {
+                last_was_break = true;
+            }
+            Some(Event::InlineHtml(html_seg))
+        }
+        Event::Text(text) if blockquote_depth > 0 => {
+            if !text.trim().is_empty() {
+                last_was_break = false;
+            }
+            let preserved = preserve_multi_spaces_html(text.as_ref());
+            Some(Event::Text(preserved.into()))
+        }
+        Event::Code(code) => {
+            last_was_break = false;
+            Some(Event::Code(code))
+        }
+        other => Some(other),
+    });
     let mut raw_body_html = String::new();
     html::push_html(&mut raw_body_html, parser);
 

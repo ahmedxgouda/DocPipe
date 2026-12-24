@@ -179,6 +179,10 @@ function formatInlineObsidian(escaped: string): string {
     .replace(/`([^`]+)`/g, "<code>$1</code>");
 }
 
+function preserveMultiSpaces(text: string): string {
+  return text.replace(/ {2,}/g, (match) => "\u00A0".repeat(match.length));
+}
+
 function formatCalloutLineWithBr(raw: string, isRtl: boolean): string {
   const parts = raw.split(/(`[^`]+`)/g);
   return parts
@@ -189,11 +193,93 @@ function formatCalloutLineWithBr(raw: string, isRtl: boolean): string {
       return seg
         .split(/<br\s*\/?>/gi)
         .map((chunk) =>
-          renderWikiImagesInLine(formatInlineObsidian(escapeHtml(chunk)), isRtl)
+          renderWikiImagesInLine(
+            formatInlineObsidian(escapeHtml(preserveMultiSpaces(chunk))),
+            isRtl
+          )
         )
         .join("<br/>");
     })
     .join("");
+}
+
+function preserveBlockquoteLineBreaks(text: string): string {
+  const lines = text.split("\n");
+  const out: string[] = [];
+  let inFence = false;
+  const quoteLineRe = /^(\s*(?:>\s?)+)(.*)$/;
+  const blockStructureRe = /^(?:#{1,6}\s|[-*+]\s|\d+\.\s|\||(?:[-*_]\s*){3,}$)/;
+
+  const preserveOutsideCode = (raw: string) =>
+    raw
+      .split(/(`[^`]+`)/g)
+      .map((seg) =>
+        seg.startsWith("`") && seg.endsWith("`")
+          ? seg
+          : preserveMultiSpaces(seg)
+      )
+      .join("");
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const trimmed = line.trimStart();
+    if (trimmed.startsWith("```") || trimmed.startsWith("~~~")) {
+      inFence = !inFence;
+      out.push(line);
+      continue;
+    }
+    if (inFence) {
+      out.push(line);
+      continue;
+    }
+
+    const match = line.match(quoteLineRe);
+    if (!match) {
+      out.push(line);
+      continue;
+    }
+
+    const prefix = match[1];
+    const content = match[2];
+    const contentTrimmed = content.trim();
+    if (!contentTrimmed) {
+      out.push(line);
+      continue;
+    }
+
+    const preservedContent = preserveOutsideCode(content);
+    let nextContinuesQuote = false;
+    if (i + 1 < lines.length) {
+      const nextMatch = lines[i + 1].match(quoteLineRe);
+      if (nextMatch) {
+        const nextTrimmed = nextMatch[2].trim();
+        const sameDepth =
+          (prefix.match(/>/g) ?? []).length ===
+          (nextMatch[1].match(/>/g) ?? []).length;
+        if (
+          sameDepth &&
+          nextTrimmed !== "" &&
+          !blockStructureRe.test(nextTrimmed)
+        ) {
+          nextContinuesQuote = true;
+        }
+      }
+    }
+
+    const alreadyEndsWithBreak =
+      /<br\s*\/?>\s*$/i.test(content) || / {2}$/.test(content);
+    if (
+      nextContinuesQuote &&
+      !alreadyEndsWithBreak &&
+      !blockStructureRe.test(contentTrimmed)
+    ) {
+      out.push(`${prefix}${preservedContent}  `);
+    } else {
+      out.push(`${prefix}${preservedContent}`);
+    }
+  }
+
+  return out.join("\n");
 }
 
 function countOnlyBrTags(line: string): number {
@@ -528,7 +614,7 @@ function parseMarkdownForPreview(markdown: string, opts: MarkdownOptions) {
     stripObsidianComments(stripFrontmatter(markdown))
   );
   const step1 = preprocessCallouts(step0, isRtl);
-  const step2 = preprocessInlineSyntax(step1, isRtl);
+  const step2 = preserveBlockquoteLineBreaks(preprocessInlineSyntax(step1, isRtl));
 
   let bodyHtml = marked.parse(step2, { gfm: true, breaks: false }) as string;
 

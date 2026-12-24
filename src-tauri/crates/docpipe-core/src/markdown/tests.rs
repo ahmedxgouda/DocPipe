@@ -198,7 +198,7 @@ fn cancels_markdown_pdf_render_without_writing_output() {
 
 #[test]
 fn translates_br_and_blank_lines_inside_blockquotes_and_callouts_in_html() {
-    let md = "> Line 1<br>Line 2<br/><br />Line 3\n\n> Para 1\n>\n> <br>\n> **Para 2**\n\n> [!note] Breaks\n> Alpha<br>Beta\n> <br>\n> Gamma\n>\n> Delta with `<br>` code\n";
+    let md = "> Line 1<br>Line 2<br/><br />Line 3\n\n> Para 1\n>\n> <br>\n> **Para 2**\n\n> [!note] Breaks\n> Alpha<br>Beta\n> <br>\n> Gamma\n>\n> Delta with `<br>` code\n\n> بيت يجمع المفاعيل\n> ضربتُ ضربًا خالدًا يوم حبا      والنيلَ خوفًا المفاعيل انصبا\n";
     let html = markdown_to_html_document(
         md,
         &MarkdownOptions {
@@ -212,4 +212,8 @@ fn translates_br_and_blank_lines_inside_blockquotes_and_callouts_in_html() {
     assert!(html.contains("Line 1<br>Line 2<br/><br />Line 3"));
     assert!(html.contains("<strong>Para 2</strong>"));
     assert!(html.contains("Alpha<br/>Beta<br/><br/>Gamma<br/><br/>Delta with <code>&lt;br&gt;</code> code"));
+    assert!(
+        html.contains("بيت يجمع المفاعيل<br />\nضربتُ ضربًا خالدًا يوم حبا\u{00A0}\u{00A0}\u{00A0}\u{00A0}\u{00A0}\u{00A0}والنيلَ خوفًا المفاعيل انصبا"),
+        "expected blockquote newline to render as <br /> and preserve 6-space poetry gap, got:\n{html}"
+    );
 }

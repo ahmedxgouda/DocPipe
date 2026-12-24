@@ -1,6 +1,6 @@
 use super::markup::{
     count_br_tags, count_only_br_tags, emit_typst_image, escape_typst, escape_typst_string,
-    format_callout_line, format_text_with_obsidian,
+    format_callout_line, format_text_with_obsidian, preserve_multi_spaces_typst,
 };
 use crate::markdown::{
     default_callout_title, isolate_standalone_br_lines, normalize_headings,
@@ -241,6 +241,7 @@ pub(super) fn markdown_to_typst_body(
     let mut in_code_block = false;
     let mut code_buf = String::new();
     let mut list_stack: Vec<Option<u64>> = Vec::new();
+    let mut blockquote_depth: usize = 0;
     let mut last_was_break = false;
 
     // Table builder state
@@ -358,10 +359,12 @@ pub(super) fn markdown_to_typst_body(
                 }
             }
             Event::Start(Tag::BlockQuote(_)) => {
+                blockquote_depth += 1;
                 last_was_break = false;
                 target.push_str("\n#quote_box[\n");
             }
             Event::End(TagEnd::BlockQuote(_)) => {
+                blockquote_depth = blockquote_depth.saturating_sub(1);
                 last_was_break = false;
                 target.push_str("\n]\n\n");
             }
@@ -430,7 +433,12 @@ pub(super) fn markdown_to_typst_body(
                 target.push_str("\n#fancy_hr()\n\n");
             }
             Event::SoftBreak => {
-                if !last_was_break {
+                if blockquote_depth > 0 {
+                    if !last_was_break {
+                        target.push_str("#linebreak()\n");
+                        last_was_break = true;
+                    }
+                } else if !last_was_break {
                     target.push(' ');
                 }
             }
@@ -532,11 +540,19 @@ pub(super) fn markdown_to_typst_body(
                 if !s.trim().is_empty() {
                     last_was_break = false;
                 }
+                let format_chunk = |chunk: &str| -> String {
+                    let formatted = format_text_with_obsidian(chunk);
+                    if blockquote_depth > 0 {
+                        preserve_multi_spaces_typst(&formatted)
+                    } else {
+                        formatted
+                    }
+                };
                 if inline_ph_re.is_match(s) {
                     let mut last = 0;
                     for caps in inline_ph_re.captures_iter(s) {
                         let m = caps.get(0).unwrap();
-                        target.push_str(&format_text_with_obsidian(&s[last..m.start()]));
+                        target.push_str(&format_chunk(&s[last..m.start()]));
                         let kind = &caps[1];
                         if let Ok(idx) = caps[2].parse::<usize>() {
                             if kind == "IMG" {
@@ -551,9 +567,9 @@ pub(super) fn markdown_to_typst_body(
                         }
                         last = m.end();
                     }
-                    target.push_str(&format_text_with_obsidian(&s[last..]));
+                    target.push_str(&format_chunk(&s[last..]));
                 } else {
-                    target.push_str(&format_text_with_obsidian(s));
+                    target.push_str(&format_chunk(s));
                 }
             }
             Event::InlineHtml(html) => {

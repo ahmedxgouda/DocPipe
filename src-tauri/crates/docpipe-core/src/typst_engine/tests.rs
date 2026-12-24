@@ -451,6 +451,9 @@ fn translates_br_line_breaks_and_spaces_in_blockquotes_and_callouts() {
 > Gamma
 >
 > Delta after empty quote line and `<br>` code.
+
+> بيت يجمع المفاعيل
+> ضربتُ ضربًا خالدًا يوم حبا      والنيلَ خوفًا المفاعيل انصبا
 "#;
 
     let opts = MarkdownOptions {
@@ -481,6 +484,11 @@ fn translates_br_line_breaks_and_spaces_in_blockquotes_and_callouts() {
     assert!(
         built.source.contains("Alpha#linebreak()Beta#linebreak()\n#sym.zws#linebreak()\nGamma#linebreak()\n#sym.zws#linebreak()\nDelta"),
         "expected callout <br> and blank quote lines to translate to Typst breaks, got:\n{}",
+        built.source
+    );
+    assert!(
+        built.source.contains("بيت يجمع المفاعيل#linebreak()\nضربتُ ضربًا خالدًا يوم حبا#h(1.92em)والنيلَ خوفًا المفاعيل انصبا"),
+        "expected multi-line blockquote soft break to emit #linebreak() and preserve multi-space poetry gap, got:\n{}",
         built.source
     );
     assert!(
