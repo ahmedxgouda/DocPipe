@@ -564,10 +564,10 @@ export async function getAppVersion(): Promise<string> {
     try {
       return await invoke<string>("get_app_version");
     } catch {
-      return "0.4.3";
+      return "0.4.4";
     }
   }
-  return "0.4.3";
+  return "0.4.4";
 }
 
 export async function checkLatestReleaseTag(): Promise<AppReleaseInfo> {
