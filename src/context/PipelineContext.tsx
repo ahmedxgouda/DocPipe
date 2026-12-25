@@ -1,10 +1,4 @@
-import React, {
-  createContext,
-  useCallback,
-  useContext,
-  useMemo,
-  useState,
-} from "react";
+import React, { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { useAnkiConnection } from "@/hooks/useAnkiConnection";
 import { useAppUpdater } from "@/hooks/useAppUpdater";
 import { useCanvasItems } from "@/hooks/useCanvasItems";
@@ -24,9 +18,7 @@ import type { PipelinePreset } from "@/types/pipeline-preset";
 
 const PipelineContext = createContext<PipelineContextValue | null>(null);
 
-export const PipelineProvider: React.FC<{ children: React.ReactNode }> = ({
-  children,
-}) => {
+export const PipelineProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const prefs = useUserPreferences();
   const anki = useAnkiConnection(prefs.ankiUrl);
   const updater = useAppUpdater();
@@ -37,9 +29,7 @@ export const PipelineProvider: React.FC<{ children: React.ReactNode }> = ({
   const [centerView, setCenterView] = useState<CenterView>("split");
   const [markdownText, setMarkdownText] = useState<string>("");
   const [markdownFilePath, setMarkdownFilePath] = useState<string | null>(null);
-  const [lastPdfResult, setLastPdfResult] = useState<MarkdownPdfResult | null>(
-    null
-  );
+  const [lastPdfResult, setLastPdfResult] = useState<MarkdownPdfResult | null>(null);
   const [pdfMeta, setPdfMeta] = useState<PdfMetadata | null>(null);
   const [pageRange, setPageRange] = useState<string>("");
 
@@ -48,17 +38,13 @@ export const PipelineProvider: React.FC<{ children: React.ReactNode }> = ({
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [missingImages, setMissingImages] = useState<string[]>([]);
   const [missingDialogOpen, setMissingDialogOpenState] = useState(false);
-  const [pendingExportAfterImages, setPendingExportAfterImages] =
-    useState(false);
+  const [pendingExportAfterImages, setPendingExportAfterImages] = useState(false);
 
-  const onMissingImagesDetected = useCallback(
-    (missing: string[], pendingExport: boolean) => {
-      setMissingImages(missing);
-      setPendingExportAfterImages(pendingExport);
-      setMissingDialogOpenState(true);
-    },
-    []
-  );
+  const onMissingImagesDetected = useCallback((missing: string[], pendingExport: boolean) => {
+    setMissingImages(missing);
+    setPendingExportAfterImages(pendingExport);
+    setMissingDialogOpenState(true);
+  }, []);
 
   const setMissingDialogOpen = useCallback((open: boolean) => {
     setMissingDialogOpenState(open);
@@ -157,9 +143,7 @@ export const PipelineProvider: React.FC<{ children: React.ReactNode }> = ({
     prefs.markdownOpts
   );
 
-  const customCoverPreviewUrl = useCustomCoverPreview(
-    prefs.markdownOpts.customCoverImage
-  );
+  const customCoverPreviewUrl = useCustomCoverPreview(prefs.markdownOpts.customCoverImage);
 
   const { setPreset } = prefs;
   const selectPreset = useCallback(
@@ -297,11 +281,7 @@ export const PipelineProvider: React.FC<{ children: React.ReactNode }> = ({
     setMissingDialogOpen,
   };
 
-  return (
-    <PipelineContext.Provider value={value}>
-      {children}
-    </PipelineContext.Provider>
-  );
+  return <PipelineContext.Provider value={value}>{children}</PipelineContext.Provider>;
 };
 
 export function usePipeline(): PipelineContextValue {

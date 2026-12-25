@@ -1,8 +1,9 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum PdfTheme {
+    #[default]
     ArabicBook,
     ArabicBookDark,
     ArabicParchment,
@@ -20,24 +21,13 @@ pub enum PdfTheme {
     CompactStudySheet,
 }
 
-impl Default for PdfTheme {
-    fn default() -> Self {
-        Self::ArabicBook
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum PageSize {
     A4,
+    #[default]
     A5,
     Letter,
-}
-
-impl Default for PageSize {
-    fn default() -> Self {
-        Self::A5
-    }
 }
 
 impl PageSize {
@@ -50,18 +40,13 @@ impl PageSize {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum PageMargins {
     Compact,
+    #[default]
     Normal,
     Wide,
-}
-
-impl Default for PageMargins {
-    fn default() -> Self {
-        Self::Normal
-    }
 }
 
 impl PageMargins {
@@ -74,17 +59,12 @@ impl PageMargins {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum CoverImageFit {
+    #[default]
     Cover,
     Contain,
-}
-
-impl Default for CoverImageFit {
-    fn default() -> Self {
-        Self::Cover
-    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

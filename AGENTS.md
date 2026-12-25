@@ -13,12 +13,19 @@ All core document processing is **100% pure Rust** inside `docpipe-core` with **
 ## Repository Layout
 
 - `index.html`, `vite.config.ts`, `src/index.css`, `tsconfig.json` — Vite + React + Tailwind CSS v4 (`@tailwindcss/vite`) configuration (`@/*` aliases `./src/*`).
+- `.prettierrc.json`, `.prettierignore`, `eslint.config.js`, `jest.config.mjs` — Prettier formatting, ESLint flat config (with TypeScript 6 side-by-side API for `typescript-eslint` while `tsc` runs TypeScript 7), and Jest + `@swc/jest` jsdom unit test configuration.
+- `tests/` — Frontend Jest unit tests (mirroring `src/lib/` and `src/constants/`).
 - `docpipe-icon.svg` — App icon (imported in `HeaderPipelineBar.tsx` and linked in `index.html`).
 - `.agents/skills/` — Workspace architecture & workflow skills:
   - `.agents/skills/frontend-architecture/SKILL.md` — Frontend modularity rules (identity components, per-view splitting, domain hooks, per-file `src/types/` and `src/interfaces/`).
   - `.agents/skills/rust-architecture/SKILL.md` — Rust modularity rules (domain-split `docpipe-core` & Tauri `commands/`, data-driven `ThemeSpec` themes, cooperative `CancelToken` cancellation, serde alignment).
+  - `.agents/skills/ci-workflows/SKILL.md` — GitHub Actions design rules (reusable `workflow_call` workflows, DRY composite actions in `.github/actions/`, 40-char SHA pinning, least-privilege permissions, and merge-queue compatibility).
   - `.agents/skills/update-version/SKILL.md` — Synchronized SemVer version bump checklist across all manifests, frontend fallbacks, `Cargo.lock`, verification, and GitHub Release tagging.
 - `.github/` — CI/CD and dependency automation:
+  - `.github/actions/setup-node/action.yml` — Composite action setting up pnpm, Node.js (with pnpm cache), and frozen frontend dependency install.
+  - `.github/actions/setup-rust/action.yml` — Composite action installing Linux Tauri system libraries, Rust toolchain/components/targets, Cargo build cache, and optional `dist/` placeholder.
+  - `.github/workflows/checks.yml` — Reusable Checks workflow (`workflow_call` & `workflow_dispatch`) running JS checks (Prettier, ESLint, TypeScript typecheck, Vite build) and Rust checks (`cargo fmt --check`, `cargo clippy -D warnings`, `cargo check --workspace`).
+  - `.github/workflows/tests.yml` — Triggered on `push` (`main`), `pull_request`, and `merge_group`; runs `checks.yml` first, then executes JS (`pnpm test --ci`) and Rust (`cargo test --workspace`) test jobs depending on checks.
   - `.github/workflows/release.yml` — Triggered on `release: [published]`; builds and uploads Tauri v2 installers for macOS (Apple Silicon & Intel), Linux (`ubuntu-22.04`), and Windows (`windows-latest`) using SHA-pinned actions.
   - `.github/dependabot.yml` — Daily Dependabot updates for npm, Cargo (`/src-tauri`), and GitHub Actions.
 - `src/` — Frontend UI:
@@ -79,18 +86,23 @@ All core document processing is **100% pure Rust** inside `docpipe-core` with **
 ## Common Commands
 
 ```bash
-# Frontend dependencies & checks
+# Frontend dependencies, checks & tests
 pnpm install
 pnpm dev                # Vite dev server on :1420 (browser preview mode)
+pnpm format             # Format frontend & config files with Prettier
+pnpm format:check       # Verify Prettier formatting
+pnpm lint               # ESLint check (--max-warnings 0)
+pnpm typecheck          # tsc --noEmit
+pnpm test               # Jest unit test suite
 pnpm build              # tsc --noEmit && vite build
 pnpm tauri dev          # Full native Tauri desktop app
 pnpm tauri build        # Build native production bundles
 
-# Rust core unit tests (fast, covers Markdown, Typst PDF, hayro, page ranges, apkg, cancellation)
-cargo test --manifest-path src-tauri/crates/docpipe-core/Cargo.toml
-
-# Full Tauri Rust compile check (including commands.rs & lib.rs)
-cargo check --manifest-path src-tauri/Cargo.toml
+# Rust formatting, lints, checks & unit tests (run sequentially; shared target dir)
+cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
+cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets -- -D warnings
+cargo test --manifest-path src-tauri/Cargo.toml --workspace
+cargo check --manifest-path src-tauri/Cargo.toml --workspace
 ```
 
 > **Cargo lock note:** `src-tauri` and `src-tauri/crates/docpipe-core` share `src-tauri/target`. Run `cargo test` and `cargo check` sequentially rather than in parallel to avoid build-directory lock contention.
@@ -138,7 +150,7 @@ Follow the workspace skill [`.agents/skills/frontend-architecture/SKILL.md`](.ag
 - Long-running Rust commands should accept `run_id: Option<String>`, register a per-run `CancelToken` in `PipelineCancelState`, run blocking work via `run_blocking_cancellable` (or `tokio::select!` for async I/O), guard emitted `StageProgressEvent` / `ImageReadyEvent` callbacks with `!token.is_cancelled()`, and clean up any partial output files on `PipelineError::Cancelled`.
 - Keep `src-tauri/crates/docpipe-core/src/types/` and the corresponding models in `src/types/` and `src/interfaces/` strictly aligned (`#[serde(rename_all = "camelCase")]`).
 - Do not introduce external runtime CLI dependencies (keep everything embedded in Rust).
-- Pin all GitHub Actions in `.github/workflows/` to full 40-character commit SHAs with `# vX.Y.Z` version comments so Dependabot can track and update them cleanly.
+- Follow [`.agents/skills/ci-workflows/SKILL.md`](.agents/skills/ci-workflows/SKILL.md) whenever adding or refactoring GitHub Actions workflows or composite actions: extract repeated setup steps into `.github/actions/`, compose multi-job stages via `workflow_call`, and pin all external actions in `.github/workflows/` and `.github/actions/` to full 40-character commit SHAs with `# vX.Y.Z` version comments so Dependabot can track and update them cleanly.
 
 ### 6. Documentation & Versioning Hygiene
 - **Keep `README.md` up to date after each update:** Whenever you add, change, or remove user-facing features, themes, workflows, or commands, update `README.md` in the same change so it always reflects the current app.

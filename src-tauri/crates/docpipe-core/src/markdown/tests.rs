@@ -211,7 +211,9 @@ fn translates_br_and_blank_lines_inside_blockquotes_and_callouts_in_html() {
     );
     assert!(html.contains("Line 1<br>Line 2<br/><br />Line 3"));
     assert!(html.contains("<strong>Para 2</strong>"));
-    assert!(html.contains("Alpha<br/>Beta<br/><br/>Gamma<br/><br/>Delta with <code>&lt;br&gt;</code> code"));
+    assert!(html.contains(
+        "Alpha<br/>Beta<br/><br/>Gamma<br/><br/>Delta with <code>&lt;br&gt;</code> code"
+    ));
     assert!(
         html.contains("بيت يجمع المفاعيل<br />\nضربتُ ضربًا خالدًا يوم حبا\u{00A0}\u{00A0}\u{00A0}\u{00A0}\u{00A0}\u{00A0}والنيلَ خوفًا المفاعيل انصبا"),
         "expected blockquote newline to render as <br /> and preserve 6-space poetry gap, got:\n{html}"

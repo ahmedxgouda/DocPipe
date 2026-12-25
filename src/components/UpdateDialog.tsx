@@ -51,22 +51,16 @@ export const UpdateDialog: React.FC<UpdateDialogProps> = ({
         {/* Version Comparison */}
         <div className="grid grid-cols-2 gap-2 rounded-xl border border-border bg-background/60 p-3">
           <div className="space-y-0.5">
-            <div className="text-[10.5px] text-muted-foreground">
-              {t.currentVersionLabel}
-            </div>
+            <div className="text-[10.5px] text-muted-foreground">{t.currentVersionLabel}</div>
             <div className="font-mono text-sm font-semibold text-foreground">
               v{updateState.currentVersion}
             </div>
           </div>
           <div className="space-y-0.5">
-            <div className="text-[10.5px] text-muted-foreground">
-              {t.latestReleaseLabel}
-            </div>
+            <div className="text-[10.5px] text-muted-foreground">{t.latestReleaseLabel}</div>
             <div className="flex items-center gap-1.5">
               <span className="font-mono text-sm font-semibold text-primary">
-                {updateState.latestVersion
-                  ? `v${updateState.latestVersion}`
-                  : "—"}
+                {updateState.latestVersion ? `v${updateState.latestVersion}` : "—"}
               </span>
               {updateState.status === "available" && (
                 <Badge variant="default" className="text-[10px]">
@@ -114,15 +108,12 @@ export const UpdateDialog: React.FC<UpdateDialogProps> = ({
           </div>
         )}
 
-        {(updateState.status === "downloading" ||
-          updateState.status === "installing") && (
+        {(updateState.status === "downloading" || updateState.status === "installing") && (
           <div className="space-y-2 rounded-xl border border-primary/30 bg-background/70 p-3">
             <div className="flex items-center justify-between text-xs">
               <span className="flex items-center gap-1.5 font-medium text-foreground">
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-                {updateState.status === "installing"
-                  ? t.updaterInstalling
-                  : t.updaterDownloading}
+                {updateState.status === "installing" ? t.updaterInstalling : t.updaterDownloading}
               </span>
               <span className="font-mono text-[11px] text-primary">
                 {updateState.downloadPercent}%
@@ -137,9 +128,7 @@ export const UpdateDialog: React.FC<UpdateDialogProps> = ({
             {updateState.downloadedBytes > 0 && (
               <div className="font-mono text-[10.5px] text-muted-foreground">
                 {formatBytes(updateState.downloadedBytes)}
-                {updateState.totalBytes
-                  ? ` / ${formatBytes(updateState.totalBytes)}`
-                  : ""}
+                {updateState.totalBytes ? ` / ${formatBytes(updateState.totalBytes)}` : ""}
               </div>
             )}
           </div>
@@ -185,11 +174,7 @@ export const UpdateDialog: React.FC<UpdateDialogProps> = ({
           </Button>
 
           {updateState.status === "available" && updateState.canAutoInstall && (
-            <Button
-              size="sm"
-              onClick={onInstallUpdate}
-              className="gap-1.5 font-semibold"
-            >
+            <Button size="sm" onClick={onInstallUpdate} className="gap-1.5 font-semibold">
               <ArrowDownToLine className="h-3.5 w-3.5" />
               {t.updaterDownloadInstall}
             </Button>
@@ -199,11 +184,7 @@ export const UpdateDialog: React.FC<UpdateDialogProps> = ({
             !updateState.canAutoInstall &&
             updateState.releaseUrl && (
               <Button size="sm" asChild className="gap-1.5 font-semibold">
-                <a
-                  href={updateState.releaseUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                >
+                <a href={updateState.releaseUrl} target="_blank" rel="noreferrer">
                   <ExternalLink className="h-3.5 w-3.5" />
                   {t.updaterOpenGithub}
                 </a>
@@ -211,11 +192,7 @@ export const UpdateDialog: React.FC<UpdateDialogProps> = ({
             )}
 
           {updateState.status === "installed" && (
-            <Button
-              size="sm"
-              onClick={onRelaunchApp}
-              className="gap-1.5 font-semibold"
-            >
+            <Button size="sm" onClick={onRelaunchApp} className="gap-1.5 font-semibold">
               <RotateCw className="h-3.5 w-3.5" />
               {t.updaterRestartNow}
             </Button>

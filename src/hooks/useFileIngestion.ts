@@ -4,10 +4,7 @@ import type { UseFileIngestionDeps } from "@/interfaces/hooks/use-file-ingestion
 import type { MarkdownOptions } from "@/interfaces/markdown-options";
 import type { PdfMetadata } from "@/interfaces/pdf-metadata";
 import { pageImageToCanvasItem } from "@/lib/canvas-items";
-import {
-  SAMPLE_ARABIC_MARKDOWN,
-  SAMPLE_ENGLISH_MARKDOWN,
-} from "@/lib/markdown-preview";
+import { SAMPLE_ARABIC_MARKDOWN, SAMPLE_ENGLISH_MARKDOWN } from "@/lib/markdown-preview";
 import {
   checkMissingMarkdownImages,
   importImageFiles,
@@ -18,12 +15,7 @@ import {
   readTextFile,
   subscribePipelineEvents,
 } from "@/lib/tauri-api";
-import {
-  detectFileKind,
-  getFileStem,
-  isTauriRuntime,
-  presetForFileKind,
-} from "@/lib/utils";
+import { detectFileKind, getFileStem, isTauriRuntime, presetForFileKind } from "@/lib/utils";
 
 export function useFileIngestion({
   preset,
@@ -111,19 +103,12 @@ export function useFileIngestion({
             meta.frontMatterPages < meta.pageCount
               ? meta.frontMatterPages
               : 0;
-          const bodyRange =
-            fmPages > 0 ? `${fmPages + 1}-${meta.pageCount}` : "";
+          const bodyRange = fmPages > 0 ? `${fmPages + 1}-${meta.pageCount}` : "";
           const bodyCount = Math.max(1, meta.pageCount - fmPages);
           setPdfMeta(meta);
           setPageRange(bodyRange);
           setLastPdfResult(null);
-          await runRasterizePdf(
-            pdfPath,
-            bodyRange,
-            bodyCount,
-            meta.fileName,
-            control
-          );
+          await runRasterizePdf(pdfPath, bodyRange, bodyCount, meta.fileName, control);
           notify(
             "success",
             fmPages > 0
@@ -255,13 +240,7 @@ export function useFileIngestion({
           };
           setPdfMeta(fakeMeta);
           setPageRange("");
-          await runRasterizePdf(
-            file.name,
-            "",
-            fakeMeta.pageCount,
-            file.name,
-            control
-          );
+          await runRasterizePdf(file.name, "", fakeMeta.pageCount, file.name, control);
           notify("success", `Auto-detected PDF: ${file.name}`);
         } catch (err) {
           handlePipelineError(err, control.signal);
@@ -430,25 +409,15 @@ export function useFileIngestion({
 
   const handleBrowseImagesDir = useCallback(async () => {
     const dir = await pickDirectoryDialog(
-      uiLocale === "ar"
-        ? "اختر مجلد الصور الملصقة"
-        : "Select folder containing pasted images"
+      uiLocale === "ar" ? "اختر مجلد الصور الملصقة" : "Select folder containing pasted images"
     );
     if (!dir) return;
     const nextOpts = { ...markdownOpts, imagesDir: dir };
     setMarkdownOpts(nextOpts);
-    notify(
-      "info",
-      uiLocale === "ar"
-        ? `تم تعيين مجلد الصور: ${dir}`
-        : `Images folder set: ${dir}`
-    );
+    notify("info", uiLocale === "ar" ? `تم تعيين مجلد الصور: ${dir}` : `Images folder set: ${dir}`);
 
     if (missingDialogOpen) {
-      const stillMissing = await checkMissingMarkdownImages(
-        markdownText,
-        nextOpts
-      );
+      const stillMissing = await checkMissingMarkdownImages(markdownText, nextOpts);
       if (stillMissing.length === 0) {
         setMissingDialogOpen(false);
         setMissingImages([]);
@@ -487,9 +456,7 @@ export function useFileIngestion({
       const name = coverPath.split(/[\\/]/).pop() || coverPath;
       notify(
         "success",
-        uiLocale === "ar"
-          ? `تم اختيار صورة الغلاف: ${name}`
-          : `Custom cover selected: ${name}`
+        uiLocale === "ar" ? `تم اختيار صورة الغلاف: ${name}` : `Custom cover selected: ${name}`
       );
       return;
     }

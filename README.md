@@ -73,8 +73,16 @@ pnpm tauri dev
 # Build production installers locally
 pnpm tauri build
 
-# Run the pure-Rust core test suite
-cargo test --manifest-path src-tauri/crates/docpipe-core/Cargo.toml
+# Run frontend formatting, lint, typecheck, and Jest unit tests
+pnpm format:check
+pnpm lint
+pnpm typecheck
+pnpm test
+
+# Run Rust formatting, lint, and test checks
+cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
+cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets -- -D warnings
+cargo test --manifest-path src-tauri/Cargo.toml --workspace
 ```
 
 ---

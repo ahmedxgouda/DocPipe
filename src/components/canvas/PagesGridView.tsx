@@ -26,8 +26,7 @@ export const PagesGridView: React.FC<PagesGridViewProps> = ({
 }) => {
   const t = TRANSLATIONS[uiLocale];
   const [gridCols, setGridCols] = useState<number>(3);
-  const excludedFrontMatter =
-    lastPdfResult?.frontMatterPages ?? pdfMeta?.frontMatterPages ?? 0;
+  const excludedFrontMatter = lastPdfResult?.frontMatterPages ?? pdfMeta?.frontMatterPages ?? 0;
 
   return (
     <div className="relative flex flex-1 flex-col overflow-hidden">
@@ -46,9 +45,7 @@ export const PagesGridView: React.FC<PagesGridViewProps> = ({
               </Badge>
             )}
           </div>
-          <span className="font-mono text-[10.5px] text-muted-foreground">
-            {t.gridKeyHint}
-          </span>
+          <span className="font-mono text-[10.5px] text-muted-foreground">{t.gridKeyHint}</span>
         </div>
 
         <div

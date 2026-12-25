@@ -20,10 +20,7 @@ export function isTauriRuntime(): boolean {
 export function formatBytes(bytes: number): string {
   if (bytes <= 0) return "0 B";
   const units = ["B", "KB", "MB", "GB"];
-  const idx = Math.min(
-    Math.floor(Math.log(bytes) / Math.log(1024)),
-    units.length - 1
-  );
+  const idx = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
   const value = bytes / Math.pow(1024, idx);
   return `${value >= 10 || idx === 0 ? value.toFixed(0) : value.toFixed(1)} ${units[idx]}`;
 }
@@ -73,10 +70,7 @@ export function presetForFileKind(
 /**
  * Client-side mirror of Rust's `parse_page_range` for instant live feedback.
  */
-export function validatePageRange(
-  expr: string,
-  maxPages: number
-): PageRangeValidation {
+export function validatePageRange(expr: string, maxPages: number): PageRangeValidation {
   if (maxPages <= 0) return { valid: true, pages: [] };
   const trimmed = expr.trim();
   if (!trimmed) {
@@ -98,12 +92,7 @@ export function validatePageRange(
       }
       const start = Number(pieces[0].trim());
       const end = pieces[1].trim() === "" ? maxPages : Number(pieces[1].trim());
-      if (
-        !Number.isInteger(start) ||
-        !Number.isInteger(end) ||
-        start < 1 ||
-        end < 1
-      ) {
+      if (!Number.isInteger(start) || !Number.isInteger(end) || start < 1 || end < 1) {
         return { valid: false, pages: [], error: `Invalid numbers in "${part}"` };
       }
       if (start > end) {

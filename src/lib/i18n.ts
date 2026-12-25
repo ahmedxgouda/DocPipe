@@ -201,8 +201,7 @@ export const TRANSLATIONS = {
     light: "نهاري",
     dark: "ليلي",
     shortcutsTitle: "اختصارات لوحة المفاتيح",
-    shortcutsDesc:
-      "تنقّل بين الصفحات وحدّد البطاقات وشغّل المسار مباشرة من لوحة المفاتيح.",
+    shortcutsDesc: "تنقّل بين الصفحات وحدّد البطاقات وشغّل المسار مباشرة من لوحة المفاتيح.",
     // Updater
     checkForUpdates: "التحقق من التحديثات",
     updateAvailableBadge: "تحديث",

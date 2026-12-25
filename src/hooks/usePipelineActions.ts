@@ -73,8 +73,7 @@ export function usePipelineActions({
         {
           pageCount: Math.max(1, expectedCount),
           title: titleHint ?? markdownOpts.title,
-          dark:
-            PDF_THEMES.find((t) => t.id === markdownOpts.theme)?.isDark ?? false,
+          dark: PDF_THEMES.find((t) => t.id === markdownOpts.theme)?.isDark ?? false,
           rtl: markdownOpts.rtl,
           onProgress: (ev) => {
             if (!control?.signal?.aborted) setProgress(ev);
@@ -120,10 +119,7 @@ export function usePipelineActions({
       lastPdfResult.frontMatterPages > 0
         ? `${lastPdfResult.bodyStartPage}-${lastPdfResult.pageCount}`
         : "";
-    const bodyCount = Math.max(
-      1,
-      lastPdfResult.pageCount - lastPdfResult.frontMatterPages
-    );
+    const bodyCount = Math.max(1, lastPdfResult.pageCount - lastPdfResult.frontMatterPages);
     setPdfMeta({
       path: lastPdfResult.pdfPath,
       fileName: lastPdfResult.pdfPath.split(/[\\/]/).pop() || "book.pdf",
@@ -198,12 +194,7 @@ export function usePipelineActions({
           percent: 30,
           message: `Pushing ${submissions.length} cards to ${ankiOpts.deckName}...`,
         });
-        const summary = await pushCardsToAnki(
-          submissions,
-          ankiOpts,
-          ankiUrl,
-          control
-        );
+        const summary = await pushCardsToAnki(submissions, ankiOpts, ankiUrl, control);
         if (control?.signal?.aborted) throw new PipelineCancelledError();
         markStageCompleted("anki");
         notify(
@@ -227,28 +218,13 @@ export function usePipelineActions({
           percent: 15,
           message: `Packaging ${submissions.length} cards into .apkg...`,
         });
-        const summary = await exportCardsToApkg(
-          submissions,
-          ankiOpts,
-          outPath,
-          control
-        );
+        const summary = await exportCardsToApkg(submissions, ankiOpts, outPath, control);
         if (control?.signal?.aborted) throw new PipelineCancelledError();
         markStageCompleted("anki");
-        notify(
-          "success",
-          `Exported ${summary.cardCount} cards to ${summary.outputPath}`
-        );
+        notify("success", `Exported ${summary.cardCount} cards to ${summary.outputPath}`);
       }
     },
-    [
-      ankiOpts,
-      ankiStatus.connected,
-      ankiUrl,
-      markStageCompleted,
-      notify,
-      setProgress,
-    ]
+    [ankiOpts, ankiStatus.connected, ankiUrl, markStageCompleted, notify, setProgress]
   );
 
   // Execute the primary pipeline action
@@ -263,10 +239,7 @@ export function usePipelineActions({
 
       if (needsMdPdf && !skipImageCheck) {
         try {
-          const missing = await checkMissingMarkdownImages(
-            markdownText,
-            effectiveMdOpts
-          );
+          const missing = await checkMissingMarkdownImages(markdownText, effectiveMdOpts);
           if (missing.length > 0) {
             onMissingImagesDetected(missing, true);
             return;
@@ -323,24 +296,14 @@ export function usePipelineActions({
             percent: 5,
             message: "Building Book PDF & detecting Index pages to skip...",
           });
-          const pdfRes = await exportMarkdownToPdf(
-            markdownText,
-            effectiveMdOpts,
-            null,
-            control
-          );
+          const pdfRes = await exportMarkdownToPdf(markdownText, effectiveMdOpts, null, control);
           if (control.signal.aborted) throw new PipelineCancelledError();
           setLastPdfResult(pdfRes);
           setCompletedStages(new Set(["markdown", "pdf"]));
 
           const bodyRange =
-            pdfRes.frontMatterPages > 0
-              ? `${pdfRes.bodyStartPage}-${pdfRes.pageCount}`
-              : "";
-          const bodyPageCount = Math.max(
-            1,
-            pdfRes.pageCount - pdfRes.frontMatterPages
-          );
+            pdfRes.frontMatterPages > 0 ? `${pdfRes.bodyStartPage}-${pdfRes.pageCount}` : "";
+          const bodyPageCount = Math.max(1, pdfRes.pageCount - pdfRes.frontMatterPages);
           setPdfMeta({
             path: pdfRes.pdfPath,
             fileName: `${effectiveMdOpts.title || "book"}.pdf`,
@@ -405,17 +368,8 @@ export function usePipelineActions({
     const control = beginPipelineRun();
     setStatusBanner(null);
     try {
-      await runRasterizePdf(
-        pdfMeta.path,
-        pageRange,
-        check.pages.length,
-        pdfMeta.fileName,
-        control
-      );
-      notify(
-        "success",
-        `Re-rendered ${check.pages.length} page(s) at ${imageOpts.dpi} DPI`
-      );
+      await runRasterizePdf(pdfMeta.path, pageRange, check.pages.length, pdfMeta.fileName, control);
+      notify("success", `Re-rendered ${check.pages.length} page(s) at ${imageOpts.dpi} DPI`);
     } catch (err) {
       handlePipelineError(err, control.signal);
     } finally {

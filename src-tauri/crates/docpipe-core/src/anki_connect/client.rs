@@ -59,8 +59,9 @@ impl AnkiConnectClient {
         if let Some(err) = body.error {
             return Err(PipelineError::AnkiConnect(err));
         }
-        body.result
-            .ok_or_else(|| PipelineError::AnkiConnect(format!("Empty result for action '{action}'")))
+        body.result.ok_or_else(|| {
+            PipelineError::AnkiConnect(format!("Empty result for action '{action}'"))
+        })
     }
 
     pub(super) async fn invoke_cancellable<T: for<'de> Deserialize<'de>>(

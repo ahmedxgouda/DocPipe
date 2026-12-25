@@ -1,0 +1,54 @@
+name: Checks
+
+# Reusable checks workflow invoked by tests.yml on push, pull_request, and merge_group
+# (preventing duplicate runs while keeping checks runnable on demand via workflow_dispatch).
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  js-checks:
+    name: JS Checks
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js and pnpm
+        uses: ./.github/actions/setup-node
+
+      - name: Check formatting (Prettier)
+        run: pnpm format:check
+
+      - name: Run linter (ESLint)
+        run: pnpm lint
+
+      - name: Typecheck (TypeScript)
+        run: pnpm typecheck
+
+      - name: Build frontend bundle
+        run: pnpm exec vite build
+
+  rust-checks:
+    name: Rust Checks
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Rust and Tauri environment
+        uses: ./.github/actions/setup-rust
+        with:
+          components: rustfmt, clippy
+
+      - name: Check Rust formatting (rustfmt)
+        run: cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
+
+      - name: Run Rust linter (Clippy)
+        run: cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets -- -D warnings
+
+      - name: Check Rust workspace
+        run: cargo check --manifest-path src-tauri/Cargo.toml --workspace

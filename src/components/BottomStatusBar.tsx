@@ -1,13 +1,5 @@
 import React from "react";
-import {
-  Download,
-  FileDown,
-  Loader2,
-  RefreshCw,
-  Send,
-  Sparkles,
-  Square,
-} from "lucide-react";
+import { Download, FileDown, Loader2, RefreshCw, Send, Sparkles, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { BottomStatusBarProps } from "@/interfaces/props/bottom-status-bar-props";
 import { TRANSLATIONS } from "@/lib/i18n";
@@ -110,8 +102,7 @@ export const BottomStatusBar: React.FC<BottomStatusBarProps> = ({
                 "border-[#10B981]/35 bg-[#10B981]/12 text-[#10B981]",
               statusBanner.kind === "error" &&
                 "border-destructive/40 bg-destructive/12 text-destructive",
-              statusBanner.kind === "info" &&
-                "border-primary/35 bg-primary/10 text-primary"
+              statusBanner.kind === "info" && "border-primary/35 bg-primary/10 text-primary"
             )}
           >
             <span className="truncate">{statusBanner.text}</span>

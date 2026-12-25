@@ -25,38 +25,24 @@ export const CanvasEmptyView: React.FC<CanvasEmptyViewProps> = ({
         <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-primary/30 bg-primary/10 text-primary shadow-md shadow-primary/10">
           <Upload className="h-6 w-6" />
         </div>
-        <h2 className="text-base font-semibold text-foreground">
-          {t.emptyTitle}
-        </h2>
-        <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-          {t.emptyBody}
-        </p>
+        <h2 className="text-base font-semibold text-foreground">{t.emptyTitle}</h2>
+        <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{t.emptyBody}</p>
 
         {/* File type badges */}
         <div className="mt-5 grid grid-cols-3 gap-2">
           <div className="rounded-lg border border-border/80 bg-background/70 p-2.5">
             <FileCode2 className="mx-auto mb-1 h-4 w-4 text-primary" />
-            <div className="font-mono text-[11px] font-medium text-foreground">
-              .md
-            </div>
-            <div className="text-[10px] text-muted-foreground">
-              {t.presetLabels["full-flow"]}
-            </div>
+            <div className="font-mono text-[11px] font-medium text-foreground">.md</div>
+            <div className="text-[10px] text-muted-foreground">{t.presetLabels["full-flow"]}</div>
           </div>
           <div className="rounded-lg border border-border/80 bg-background/70 p-2.5">
             <FileText className="mx-auto mb-1 h-4 w-4 text-[#10B981]" />
-            <div className="font-mono text-[11px] font-medium text-foreground">
-              .pdf
-            </div>
-            <div className="text-[10px] text-muted-foreground">
-              {t.presetLabels["pdf-to-anki"]}
-            </div>
+            <div className="font-mono text-[11px] font-medium text-foreground">.pdf</div>
+            <div className="text-[10px] text-muted-foreground">{t.presetLabels["pdf-to-anki"]}</div>
           </div>
           <div className="rounded-lg border border-border/80 bg-background/70 p-2.5">
             <ImageIcon className="mx-auto mb-1 h-4 w-4 text-[#F59E0B]" />
-            <div className="font-mono text-[11px] font-medium text-foreground">
-              .png / .webp
-            </div>
+            <div className="font-mono text-[11px] font-medium text-foreground">.png / .webp</div>
             <div className="text-[10px] text-muted-foreground">
               {t.presetLabels["images-to-anki"]}
             </div>
@@ -68,19 +54,11 @@ export const CanvasEmptyView: React.FC<CanvasEmptyViewProps> = ({
             <FolderOpen className="h-3.5 w-3.5" />
             {t.browseFiles}
           </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => onLoadSampleMarkdown("ar")}
-          >
+          <Button size="sm" variant="secondary" onClick={() => onLoadSampleMarkdown("ar")}>
             <BookOpen className="h-3.5 w-3.5 text-[#D4AF37]" />
             {t.tryArabicSample}
           </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => onLoadSampleMarkdown("en")}
-          >
+          <Button size="sm" variant="outline" onClick={() => onLoadSampleMarkdown("en")}>
             <Sparkles className="h-3.5 w-3.5 text-primary" />
             {t.tryEnglishSample}
           </Button>

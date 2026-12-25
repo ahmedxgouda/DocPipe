@@ -48,15 +48,11 @@ export const RightCardQueue: React.FC<RightCardQueueProps> = ({
         <div className="rounded-lg border border-border/80 bg-background/60 px-2.5 py-1.5 space-y-1">
           <div className="flex items-center justify-between gap-2 text-[11px]">
             <span className="text-muted-foreground">{t.deckLabel}</span>
-            <span className="truncate font-mono text-foreground">
-              {ankiOpts.deckName}
-            </span>
+            <span className="truncate font-mono text-foreground">{ankiOpts.deckName}</span>
           </div>
           <div className="flex items-center justify-between gap-2 text-[11px]">
             <span className="text-muted-foreground">{t.modelLabel}</span>
-            <span className="truncate font-mono text-primary">
-              {ankiOpts.modelName}
-            </span>
+            <span className="truncate font-mono text-primary">{ankiOpts.modelName}</span>
           </div>
         </div>
 
@@ -77,12 +73,8 @@ export const RightCardQueue: React.FC<RightCardQueueProps> = ({
         {queued.length === 0 ? (
           <div className="flex h-44 flex-col items-center justify-center rounded-xl border border-dashed border-border/80 p-4 text-center">
             <Layers className="h-5 w-5 text-muted-foreground/50 mb-2" />
-            <p className="text-xs font-medium text-muted-foreground">
-              {t.noCardsQueued}
-            </p>
-            <p className="mt-1 text-[11px] text-muted-foreground/70">
-              {t.noCardsSub}
-            </p>
+            <p className="text-xs font-medium text-muted-foreground">{t.noCardsQueued}</p>
+            <p className="mt-1 text-[11px] text-muted-foreground/70">{t.noCardsSub}</p>
           </div>
         ) : (
           queued.map((card, i) => {
@@ -136,18 +128,14 @@ export const RightCardQueue: React.FC<RightCardQueueProps> = ({
                     dir="auto"
                     className="h-7 text-[11px] bg-panel/70"
                     value={card.frontText}
-                    onChange={(e) =>
-                      onUpdateCardText(card.id, "frontText", e.target.value)
-                    }
+                    onChange={(e) => onUpdateCardText(card.id, "frontText", e.target.value)}
                     placeholder={`${ankiOpts.fieldMapping.imageField} · ${t.frontCaptionPlaceholder}`}
                   />
                   <Input
                     dir="auto"
                     className="h-7 text-[11px] bg-panel/70"
                     value={card.backText}
-                    onChange={(e) =>
-                      onUpdateCardText(card.id, "backText", e.target.value)
-                    }
+                    onChange={(e) => onUpdateCardText(card.id, "backText", e.target.value)}
                     placeholder={`${ankiOpts.fieldMapping.promptField} · ${t.backNotePlaceholder}`}
                   />
                 </div>

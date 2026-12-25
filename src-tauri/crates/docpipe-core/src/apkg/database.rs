@@ -112,7 +112,16 @@ where
 
             conn.execute(
                 "INSERT INTO notes VALUES (?1, ?2, ?3, ?4, -1, ?5, ?6, ?7, ?8, 0, '')",
-                params![note_id, guid, model_id, now_secs, tags_str, flds_joined, sfld, csum],
+                params![
+                    note_id,
+                    guid,
+                    model_id,
+                    now_secs,
+                    tags_str,
+                    flds_joined,
+                    sfld,
+                    csum
+                ],
             )
             .map_err(|e| PipelineError::ApkgExport(format!("Insert note failed: {e}")))?;
 

@@ -182,9 +182,7 @@ impl AnkiConnectClient {
             current: total,
             total,
             percent: 100.0,
-            message: format!(
-                "Pushed {added} cards ({skipped_duplicates} duplicates skipped)"
-            ),
+            message: format!("Pushed {added} cards ({skipped_duplicates} duplicates skipped)"),
         });
 
         Ok(AnkiPushSummary {

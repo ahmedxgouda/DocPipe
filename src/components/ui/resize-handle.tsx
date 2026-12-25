@@ -52,9 +52,7 @@ export const ResizeHandle: React.FC<ResizeHandleProps> = ({
       onKeyDown={handleKeyDown}
       className={cn(
         "group relative z-20 flex shrink-0 touch-none select-none items-center justify-center bg-transparent transition-colors focus-visible:outline-none",
-        isHorizontal
-          ? "w-1.5 cursor-col-resize"
-          : "h-1.5 w-full cursor-row-resize",
+        isHorizontal ? "w-1.5 cursor-col-resize" : "h-1.5 w-full cursor-row-resize",
         className
       )}
     >

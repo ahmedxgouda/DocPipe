@@ -109,12 +109,8 @@ fn extract_obsidian_callouts(
                                 body_lines.push("#sym.zws".to_string());
                             }
                         } else {
-                            body_lines.push(format_callout_line(
-                                line_clean,
-                                resolver,
-                                vfiles,
-                                is_rtl,
-                            ));
+                            body_lines
+                                .push(format_callout_line(line_clean, resolver, vfiles, is_rtl));
                         }
                     }
                 }
@@ -275,13 +271,8 @@ pub(super) fn markdown_to_typst_body(
                 Event::End(TagEnd::Image) => {
                     let url = pending_md_image.take().unwrap();
                     let decoded = url.replace("%20", " ");
-                    let img_typ = emit_typst_image(
-                        &decoded,
-                        &pending_md_image_alt,
-                        resolver,
-                        vfiles,
-                        is_rtl,
-                    );
+                    let img_typ =
+                        emit_typst_image(&decoded, &pending_md_image_alt, resolver, vfiles, is_rtl);
                     pending_md_image_alt.clear();
                     if in_cell {
                         current_cell.push_str(&img_typ);
@@ -402,10 +393,8 @@ pub(super) fn markdown_to_typst_body(
                     target.push_str("- ");
                 }
             }
-            Event::End(TagEnd::Item) => {
-                if !target.ends_with('\n') {
-                    target.push('\n');
-                }
+            Event::End(TagEnd::Item) if !target.ends_with('\n') => {
+                target.push('\n');
             }
             Event::TaskListMarker(checked) => {
                 target.push_str(if checked { "☑ " } else { "☐ " });
@@ -513,10 +502,8 @@ pub(super) fn markdown_to_typst_body(
             Event::Start(Tag::TableRow) => {
                 current_row.clear();
             }
-            Event::End(TagEnd::TableRow) => {
-                if in_table && !in_table_head {
-                    table_rows.push(std::mem::take(&mut current_row));
-                }
+            Event::End(TagEnd::TableRow) if in_table && !in_table_head => {
+                table_rows.push(std::mem::take(&mut current_row));
             }
             Event::Start(Tag::TableCell) => {
                 in_cell = true;

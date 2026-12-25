@@ -4,10 +4,7 @@ import type { ArabicPreviewPalette } from "@/interfaces/arabic-preview-palette";
 import type { LtrPreviewPalette } from "@/interfaces/ltr-preview-palette";
 import type { MarkdownLayoutMetrics } from "@/interfaces/markdown-layout-metrics";
 import type { MarkdownOptions } from "@/interfaces/markdown-options";
-import {
-  buildIslamicCoverFrameSvg,
-  buildIslamicDividerSvg,
-} from "@/lib/islamic-cover-svg";
+import { buildIslamicCoverFrameSvg, buildIslamicDividerSvg } from "@/lib/islamic-cover-svg";
 import type { PageMargins } from "@/types/page-margins";
 import type { PageSize } from "@/types/page-size";
 import type { PdfTheme } from "@/types/pdf-theme";
@@ -213,11 +210,7 @@ function preserveBlockquoteLineBreaks(text: string): string {
   const preserveOutsideCode = (raw: string) =>
     raw
       .split(/(`[^`]+`)/g)
-      .map((seg) =>
-        seg.startsWith("`") && seg.endsWith("`")
-          ? seg
-          : preserveMultiSpaces(seg)
-      )
+      .map((seg) => (seg.startsWith("`") && seg.endsWith("`") ? seg : preserveMultiSpaces(seg)))
       .join("");
 
   for (let i = 0; i < lines.length; i++) {
@@ -254,25 +247,15 @@ function preserveBlockquoteLineBreaks(text: string): string {
       if (nextMatch) {
         const nextTrimmed = nextMatch[2].trim();
         const sameDepth =
-          (prefix.match(/>/g) ?? []).length ===
-          (nextMatch[1].match(/>/g) ?? []).length;
-        if (
-          sameDepth &&
-          nextTrimmed !== "" &&
-          !blockStructureRe.test(nextTrimmed)
-        ) {
+          (prefix.match(/>/g) ?? []).length === (nextMatch[1].match(/>/g) ?? []).length;
+        if (sameDepth && nextTrimmed !== "" && !blockStructureRe.test(nextTrimmed)) {
           nextContinuesQuote = true;
         }
       }
     }
 
-    const alreadyEndsWithBreak =
-      /<br\s*\/?>\s*$/i.test(content) || / {2}$/.test(content);
-    if (
-      nextContinuesQuote &&
-      !alreadyEndsWithBreak &&
-      !blockStructureRe.test(contentTrimmed)
-    ) {
+    const alreadyEndsWithBreak = /<br\s*\/?>\s*$/i.test(content) || / {2}$/.test(content);
+    if (nextContinuesQuote && !alreadyEndsWithBreak && !blockStructureRe.test(contentTrimmed)) {
       out.push(`${prefix}${preservedContent}  `);
     } else {
       out.push(`${prefix}${preservedContent}`);
@@ -336,14 +319,11 @@ function isolateStandaloneBrLines(text: string): string {
 }
 
 function renderWikiImagesInLine(text: string, isRtl: boolean): string {
-  return text.replace(
-    /!\[\[([^\]|]+?)(?:\|([^\]]*))?\]\]/g,
-    (_, name: string, extra?: string) => {
-      const label = isRtl ? "صورة أوبسيديان" : "Obsidian image";
-      const sizeHint = extra?.trim() ? ` (${escapeHtml(extra.trim())})` : "";
-      return `<span class="missing-image">${label}: ${escapeHtml(name.trim())}${sizeHint}</span>`;
-    }
-  );
+  return text.replace(/!\[\[([^\]|]+?)(?:\|([^\]]*))?\]\]/g, (_, name: string, extra?: string) => {
+    const label = isRtl ? "صورة أوبسيديان" : "Obsidian image";
+    const sizeHint = extra?.trim() ? ` (${escapeHtml(extra.trim())})` : "";
+    return `<span class="missing-image">${label}: ${escapeHtml(name.trim())}${sizeHint}</span>`;
+  });
 }
 
 function preprocessCallouts(text: string, isRtl: boolean): string {
@@ -476,12 +456,9 @@ export function getPageSizeFactor(pageSize: PageSize): number {
 
 function getPaperGeometry(pageSize: PageSize, margins: PageMargins) {
   // Visual proportions so switching A5 <-> A4 <-> Letter immediately updates the sheet geometry!
-  const sheetWidth =
-    pageSize === "a5" ? "400px" : pageSize === "a4" ? "560px" : "585px";
-  const coverMinHeight =
-    pageSize === "a5" ? "540px" : pageSize === "a4" ? "740px" : "710px";
-  const pageMinHeight =
-    pageSize === "a5" ? "460px" : pageSize === "a4" ? "640px" : "600px";
+  const sheetWidth = pageSize === "a5" ? "400px" : pageSize === "a4" ? "560px" : "585px";
+  const coverMinHeight = pageSize === "a5" ? "540px" : pageSize === "a4" ? "740px" : "710px";
+  const pageMinHeight = pageSize === "a5" ? "460px" : pageSize === "a4" ? "640px" : "600px";
 
   const padMap: Record<PageMargins, string> = {
     compact: pageSize === "a5" ? "18px 20px" : "24px 28px",
@@ -526,8 +503,7 @@ function estimateBodyLayoutFromHtml(
       ? Math.min(2.0, Math.max(0.75, opts.fontScale))
       : 1.0;
 
-  const baseCharsPerPage =
-    opts.pageSize === "a5" ? 1150 : opts.pageSize === "a4" ? 2100 : 2050;
+  const baseCharsPerPage = opts.pageSize === "a5" ? 1150 : opts.pageSize === "a4" ? 2100 : 2050;
   const marginFactor =
     opts.theme === "compact-study-sheet"
       ? 1.25
@@ -566,9 +542,7 @@ function estimateBodyLayoutFromHtml(
     const blockWeight =
       (htmlChunk.match(/<(?:table|pre|blockquote)\b/gi)?.length ?? 0) * 260 +
       (htmlChunk.match(/<img\b/gi)?.length ?? 0) * 420 +
-      (htmlChunk.match(/<(?:p|li|tr|div class="(?:quran|obsidian)-callout")/gi)
-        ?.length ?? 0) *
-        45;
+      (htmlChunk.match(/<(?:p|li|tr|div class="(?:quran|obsidian)-callout")/gi)?.length ?? 0) * 45;
     usedCharsOnPage += textLen + blockWeight;
     while (usedCharsOnPage > charsPerPage) {
       usedCharsOnPage -= charsPerPage;
@@ -610,9 +584,7 @@ function estimateBodyLayoutFromHtml(
 function parseMarkdownForPreview(markdown: string, opts: MarkdownOptions) {
   const isRtl = opts.rtl || isArabicBookTheme(opts.theme);
 
-  const step0 = isolateStandaloneBrLines(
-    stripObsidianComments(stripFrontmatter(markdown))
-  );
+  const step0 = isolateStandaloneBrLines(stripObsidianComments(stripFrontmatter(markdown)));
   const step1 = preprocessCallouts(step0, isRtl);
   const step2 = preserveBlockquoteLineBreaks(preprocessInlineSyntax(step1, isRtl));
 
@@ -620,26 +592,23 @@ function parseMarkdownForPreview(markdown: string, opts: MarkdownOptions) {
 
   let secCounter = 0;
   const tocEntries: Array<{ level: number; id: string; text: string }> = [];
-  bodyHtml = bodyHtml.replace(
-    /<(h[1-6])>([\s\S]*?)<\/\1>/gi,
-    (_, tag: string, inner: string) => {
-      secCounter += 1;
-      const id = `sec-${secCounter}`;
-      const level = Number(tag[1]);
-      const plain = inner
-        .replace(/<[^>]+>/g, "")
-        .replace(/&amp;/g, "&")
-        .replace(/&lt;/g, "<")
-        .replace(/&gt;/g, ">")
-        .replace(/&quot;/g, '"')
-        .replace(/&#39;/g, "'")
-        .trim();
-      if (level >= 2) {
-        tocEntries.push({ level, id, text: plain });
-      }
-      return `<${tag} id="${id}">${inner}</${tag}>`;
+  bodyHtml = bodyHtml.replace(/<(h[1-6])>([\s\S]*?)<\/\1>/gi, (_, tag: string, inner: string) => {
+    secCounter += 1;
+    const id = `sec-${secCounter}`;
+    const level = Number(tag[1]);
+    const plain = inner
+      .replace(/<[^>]+>/g, "")
+      .replace(/&amp;/g, "&")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .trim();
+    if (level >= 2) {
+      tocEntries.push({ level, id, text: plain });
     }
-  );
+    return `<${tag} id="${id}">${inner}</${tag}>`;
+  });
 
   if (opts.dropFirstH1) {
     bodyHtml = bodyHtml.replace(/<h1\b[^>]*>[\s\S]*?<\/h1>/i, "");
@@ -671,8 +640,7 @@ function getCoverColorsForTheme(theme: PdfTheme): {
       coverBorder: arabicPal.coverBorder,
     };
   }
-  const ltrPal =
-    LTR_PREVIEW_PALETTES[theme] ?? LTR_PREVIEW_PALETTES["academic-clean"]!;
+  const ltrPal = LTR_PREVIEW_PALETTES[theme] ?? LTR_PREVIEW_PALETTES["academic-clean"]!;
   return {
     coverBg: ltrPal.coverBg,
     coverBorder: ltrPal.coverBorder,
@@ -687,8 +655,7 @@ export function buildPreviewHtml(
 ): string {
   const { isRtl, bodyHtml, tocEntries } = parseMarkdownForPreview(markdown, opts);
   const dir = isRtl ? "rtl" : "ltr";
-  const userScale =
-    Number.isFinite(opts.fontScale) && opts.fontScale > 0 ? opts.fontScale : 1.0;
+  const userScale = Number.isFinite(opts.fontScale) && opts.fontScale > 0 ? opts.fontScale : 1.0;
   const pageScale = getPageSizeFactor(opts.pageSize);
   const effScale = pageScale * userScale;
   const geom = getPaperGeometry(opts.pageSize, opts.margins);
@@ -707,16 +674,13 @@ export function buildPreviewHtml(
 
   const resolvedCustomCover =
     customCoverPreviewUrl ||
-    (opts.customCoverImage?.startsWith("data:image/")
-      ? opts.customCoverImage
-      : null);
+    (opts.customCoverImage?.startsWith("data:image/") ? opts.customCoverImage : null);
 
   const fallbackTitle = isRtl ? "مذكرة دراسية" : "Study Notes";
   let coverHtml = "";
   if (opts.includeCover) {
     if (resolvedCustomCover) {
-      const fitCls =
-        opts.customCoverFit === "contain" ? "fit-contain" : "fit-cover";
+      const fitCls = opts.customCoverFit === "contain" ? "fit-contain" : "fit-cover";
       const overlayHtml = opts.customCoverOverlayText
         ? `<div class="cover-overlay-card">
             ${isRtl ? '<div class="cover-kicker">﷽</div>' : ""}
@@ -731,11 +695,7 @@ export function buildPreviewHtml(
         ${overlayHtml}
       </section>`;
     } else {
-      const frameSvg = buildIslamicCoverFrameSvg(
-        coverBg,
-        coverBorder,
-        opts.pageSize
-      );
+      const frameSvg = buildIslamicCoverFrameSvg(coverBg, coverBorder, opts.pageSize);
       coverHtml = `<section class="preview-card cover-card">
         <div class="anki-skip-pill">${isRtl ? "غلاف — مستبعد من أنكي" : "Cover · Excluded from Anki"}</div>
         <div class="cover-ornament-bg">${frameSvg}</div>
@@ -758,8 +718,7 @@ export function buildPreviewHtml(
           <ul class="toc-list">
             ${tocEntries
               .map((e, idx) => {
-                const pageNum =
-                  exactTocPages?.[idx] ?? fallbackTocPages[idx] ?? 1;
+                const pageNum = exactTocPages?.[idx] ?? fallbackTocPages[idx] ?? 1;
                 return `<li class="toc-l${e.level}">
                     <a href="#${e.id}" class="toc-row">
                       <span class="toc-text">${escapeHtml(e.text)}</span>
@@ -1533,7 +1492,6 @@ function getPreviewThemeCss(
   if (arabicPalette) {
     return buildArabicPreviewCss(arabicPalette, dir, padding, px);
   }
-  const ltrPalette =
-    LTR_PREVIEW_PALETTES[theme] ?? LTR_PREVIEW_PALETTES["academic-clean"]!;
+  const ltrPalette = LTR_PREVIEW_PALETTES[theme] ?? LTR_PREVIEW_PALETTES["academic-clean"]!;
   return buildLtrPreviewCss(ltrPalette, dir, padding, px);
 }

@@ -173,7 +173,11 @@ pre {{ background: {code_bg}; border: 1px solid {code_border}; border-radius: 5p
         code_pt = pt(8.8, sc),
     );
 
-    let toc_text_col = if is_dark { pal.text_col } else { pal.heading_col };
+    let toc_text_col = if is_dark {
+        pal.text_col
+    } else {
+        pal.heading_col
+    };
     let named_pages_and_cover_css = format!(
         r#"* {{ box-sizing: border-box; }}
 html, body {{ margin: 0; padding: 0; }}

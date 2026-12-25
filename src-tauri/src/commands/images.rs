@@ -5,7 +5,9 @@ use docpipe_core::image_ops::{
     encode_image_file_preview_data_url, load_page_image_from_file, transform_image_file,
 };
 use docpipe_core::page_range::extract_sort_key;
-use docpipe_core::{ImageReadyEvent, ImageTransformOp, PageImage, PipelineStage, StageProgressEvent};
+use docpipe_core::{
+    ImageReadyEvent, ImageTransformOp, PageImage, PipelineStage, StageProgressEvent,
+};
 use tauri::{AppHandle, Emitter, State};
 
 #[tauri::command]

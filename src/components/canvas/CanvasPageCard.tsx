@@ -1,19 +1,7 @@
 import React from "react";
-import {
-  Crop,
-  Eye,
-  EyeOff,
-  Loader2,
-  Maximize2,
-  RotateCw,
-  Trash2,
-} from "lucide-react";
+import { Crop, Eye, EyeOff, Loader2, Maximize2, RotateCw, Trash2 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { CanvasPageCardProps } from "@/interfaces/props/canvas-page-card-props";
 import { TRANSLATIONS } from "@/lib/i18n";
 import { getAssetImageUrl } from "@/lib/tauri-api";
@@ -45,11 +33,7 @@ export const CanvasPageCard: React.FC<CanvasPageCardProps> = ({
     >
       <div className="relative aspect-[3/4] w-full overflow-hidden bg-background/80">
         <img
-          src={getAssetImageUrl(
-            item.path,
-            item.thumbnailDataUrl,
-            item.revision ?? item.sizeBytes
-          )}
+          src={getAssetImageUrl(item.path, item.thumbnailDataUrl, item.revision ?? item.sizeBytes)}
           alt={item.name}
           loading="lazy"
           decoding="async"
@@ -158,9 +142,7 @@ export const CanvasPageCard: React.FC<CanvasPageCardProps> = ({
                 )}
               </button>
             </TooltipTrigger>
-            <TooltipContent>
-              {item.selected ? t.excludeCard : t.includeCard}
-            </TooltipContent>
+            <TooltipContent>{item.selected ? t.excludeCard : t.includeCard}</TooltipContent>
           </Tooltip>
 
           <Tooltip>
@@ -182,9 +164,7 @@ export const CanvasPageCard: React.FC<CanvasPageCardProps> = ({
       </div>
 
       <div className="flex items-center justify-between gap-2 border-t border-border/80 px-2.5 py-2">
-        <span className="truncate font-mono text-[11px] text-foreground">
-          {item.name}
-        </span>
+        <span className="truncate font-mono text-[11px] text-foreground">{item.name}</span>
         <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
           {item.dpi ? `${item.dpi}dpi · ` : ""}
           {formatBytes(item.sizeBytes)}

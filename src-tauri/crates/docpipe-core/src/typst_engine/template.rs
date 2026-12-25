@@ -422,7 +422,10 @@ fn render_cover_page(
     // Option B: Built-in illuminated Islamic ornamental cover
     let frame_svg = build_islamic_cover_frame_svg(pal, opts.page_size);
     let divider_svg = build_islamic_divider_svg(pal.cover_border);
-    vfiles.insert("docpipe_cover_frame.svg".to_string(), frame_svg.into_bytes());
+    vfiles.insert(
+        "docpipe_cover_frame.svg".to_string(),
+        frame_svg.into_bytes(),
+    );
     vfiles.insert(
         "docpipe_cover_divider.svg".to_string(),
         divider_svg.into_bytes(),

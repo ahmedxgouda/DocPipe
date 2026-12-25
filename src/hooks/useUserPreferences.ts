@@ -10,32 +10,15 @@ import type { UiLocale } from "@/types/ui-locale";
 
 export function useUserPreferences() {
   const [prefsLoaded, setPrefsLoaded] = useState(false);
-  const [preset, setPreset] = useState<PipelinePreset>(
-    DEFAULT_PREFERENCES.lastPreset
-  );
-  const [themeMode, setThemeMode] = useState<ThemeMode>(
-    DEFAULT_PREFERENCES.themeMode
-  );
-  const [uiLocale, setUiLocale] = useState<UiLocale>(
-    DEFAULT_PREFERENCES.uiLocale
-  );
-  const [markdownOpts, setMarkdownOpts] = useState<MarkdownOptions>(
-    DEFAULT_PREFERENCES.markdown
-  );
-  const [imageOpts, setImageOpts] = useState<ImageOptions>(
-    DEFAULT_PREFERENCES.images
-  );
-  const [ankiOpts, setAnkiOpts] = useState<AnkiOptions>(
-    DEFAULT_PREFERENCES.anki
-  );
-  const [ankiUrl, setAnkiUrl] = useState<string>(
-    DEFAULT_PREFERENCES.ankiConnectUrl
-  );
+  const [preset, setPreset] = useState<PipelinePreset>(DEFAULT_PREFERENCES.lastPreset);
+  const [themeMode, setThemeMode] = useState<ThemeMode>(DEFAULT_PREFERENCES.themeMode);
+  const [uiLocale, setUiLocale] = useState<UiLocale>(DEFAULT_PREFERENCES.uiLocale);
+  const [markdownOpts, setMarkdownOpts] = useState<MarkdownOptions>(DEFAULT_PREFERENCES.markdown);
+  const [imageOpts, setImageOpts] = useState<ImageOptions>(DEFAULT_PREFERENCES.images);
+  const [ankiOpts, setAnkiOpts] = useState<AnkiOptions>(DEFAULT_PREFERENCES.anki);
+  const [ankiUrl, setAnkiUrl] = useState<string>(DEFAULT_PREFERENCES.ankiConnectUrl);
 
-  const activeStages = useMemo(
-    () => new Set(PRESET_DEFINITIONS[preset].stages),
-    [preset]
-  );
+  const activeStages = useMemo(() => new Set(PRESET_DEFINITIONS[preset].stages), [preset]);
 
   const toggleTheme = useCallback(() => {
     setThemeMode((m) => (m === "dark" ? "light" : "dark"));
@@ -94,16 +77,7 @@ export function useUserPreferences() {
       });
     }, 350);
     return () => clearTimeout(t);
-  }, [
-    prefsLoaded,
-    preset,
-    themeMode,
-    uiLocale,
-    markdownOpts,
-    imageOpts,
-    ankiOpts,
-    ankiUrl,
-  ]);
+  }, [prefsLoaded, preset, themeMode, uiLocale, markdownOpts, imageOpts, ankiOpts, ankiUrl]);
 
   return {
     preset,

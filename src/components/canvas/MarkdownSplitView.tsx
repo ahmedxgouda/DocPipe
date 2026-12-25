@@ -26,15 +26,12 @@ export const MarkdownSplitView: React.FC<MarkdownSplitViewProps> = ({
   const cleanupRef = useRef<(() => void) | null>(null);
   const [isDraggingSplit, setIsDraggingSplit] = useState(false);
   const [isHorizontal, setIsHorizontal] = useState(() =>
-    typeof window !== "undefined"
-      ? window.matchMedia("(min-width: 1024px)").matches
-      : true
+    typeof window !== "undefined" ? window.matchMedia("(min-width: 1024px)").matches : true
   );
 
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 1024px)");
     const onChange = (e: MediaQueryListEvent) => setIsHorizontal(e.matches);
-    setIsHorizontal(mq.matches);
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
   }, []);
@@ -46,27 +43,17 @@ export const MarkdownSplitView: React.FC<MarkdownSplitViewProps> = ({
   }, []);
 
   const previewHtml = useMemo(
-    () =>
-      buildPreviewHtml(
-        markdownText,
-        markdownOpts,
-        tocPages,
-        customCoverPreviewUrl
-      ),
+    () => buildPreviewHtml(markdownText, markdownOpts, tocPages, customCoverPreviewUrl),
     [markdownText, markdownOpts, tocPages, customCoverPreviewUrl]
   );
 
   // Explicit layout key guarantees WebKitGTK / Tauri WebView repaints immediately on ANY layout change
-  const tocPagesKey = markdownOpts.includeToc
-    ? (tocPages?.join(",") ?? "")
-    : "";
+  const tocPagesKey = markdownOpts.includeToc ? (tocPages?.join(",") ?? "") : "";
   const coverKey = `${markdownOpts.includeCover}-${markdownOpts.customCoverImage ?? ""}-${markdownOpts.customCoverFit}-${markdownOpts.customCoverOverlayText}-${customCoverPreviewUrl ? customCoverPreviewUrl.length : 0}`;
   const previewLayoutKey = `${markdownOpts.theme}-${markdownOpts.pageSize}-${markdownOpts.margins}-${markdownOpts.fontScale}-${markdownOpts.rtl}-${coverKey}-${markdownOpts.includeToc}-${markdownOpts.dropFirstH1}-${markdownOpts.title}-${markdownOpts.description}-${tocPagesKey}`;
 
   const effectivePct = Math.round(
-    getPageSizeFactor(markdownOpts.pageSize) *
-      (markdownOpts.fontScale || 1) *
-      100
+    getPageSizeFactor(markdownOpts.pageSize) * (markdownOpts.fontScale || 1) * 100
   );
 
   const insertSnippet = (snippet: string) => {
@@ -143,9 +130,7 @@ export const MarkdownSplitView: React.FC<MarkdownSplitViewProps> = ({
             <button
               type="button"
               onClick={() =>
-                insertSnippet(
-                  "> [!quran] سورة الإخلاص\n> قُلْ هُوَ اللَّهُ أَحَدٌ\n> اللَّهُ الصَّمَدُ"
-                )
+                insertSnippet("> [!quran] سورة الإخلاص\n> قُلْ هُوَ اللَّهُ أَحَدٌ\n> اللَّهُ الصَّمَدُ")
               }
               className="rounded-md border border-border bg-elevated/80 px-1.5 py-0.5 font-mono text-[10px] text-[#D4AF37] transition-colors hover:border-[#D4AF37]/60"
             >
@@ -153,9 +138,7 @@ export const MarkdownSplitView: React.FC<MarkdownSplitViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() =>
-                insertSnippet("> [!info] فائدة\n> أضف ==معلومة مهمة== هنا.")
-              }
+              onClick={() => insertSnippet("> [!info] فائدة\n> أضف ==معلومة مهمة== هنا.")}
               className="rounded-md border border-border bg-elevated/80 px-1.5 py-0.5 font-mono text-[10px] text-primary transition-colors hover:border-primary/60"
             >
               + Callout
@@ -192,9 +175,7 @@ export const MarkdownSplitView: React.FC<MarkdownSplitViewProps> = ({
         onResizeStart={beginSplitResize}
         onReset={onResetSplitRatio}
         onStep={(delta) =>
-          onSplitRatioChange(
-            splitRatio + delta * 0.04 * (isHorizontal ? dirSign : 1)
-          )
+          onSplitRatioChange(splitRatio + delta * 0.04 * (isHorizontal ? dirSign : 1))
         }
       />
 

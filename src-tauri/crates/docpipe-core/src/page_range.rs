@@ -19,10 +19,9 @@ pub fn parse_page_range(expr: &str, max_pages: u32) -> Result<Vec<u32>> {
             continue;
         }
         if let Some((left, right)) = part.split_once('-') {
-            let start: u32 = left
-                .trim()
-                .parse()
-                .map_err(|_| PipelineError::InvalidPageRange(format!("Invalid page number in '{part}'")))?;
+            let start: u32 = left.trim().parse().map_err(|_| {
+                PipelineError::InvalidPageRange(format!("Invalid page number in '{part}'"))
+            })?;
             let end_str = right.trim();
             let end: u32 = if end_str.is_empty() {
                 max_pages

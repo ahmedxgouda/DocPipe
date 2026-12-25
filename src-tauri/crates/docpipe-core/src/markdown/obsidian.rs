@@ -163,7 +163,9 @@ pub(super) fn format_inline_obsidian(escaped: &str) -> String {
     let bold_re = Regex::new(r"\*\*(.+?)\*\*").expect("valid bold regex");
     let with_bold = bold_re.replace_all(&with_links, "<strong>$1</strong>");
     let code_re = Regex::new(r"`([^`]+)`").expect("valid inline code regex");
-    code_re.replace_all(&with_bold, "<code>$1</code>").to_string()
+    code_re
+        .replace_all(&with_bold, "<code>$1</code>")
+        .to_string()
 }
 
 /// Apply `==highlight==` and `[[wikilink|alias]]` across Markdown while preserving fenced AND inline code.
@@ -192,7 +194,11 @@ pub(super) fn preprocess_obsidian_inline_syntax(text: &str) -> String {
         let mut last = 0;
         for m in code_span_re.find_iter(line) {
             let chunk = &line[last..m.start()];
-            rebuilt.push_str(&transform_obsidian_chunk(chunk, &highlight_re, &wikilink_re));
+            rebuilt.push_str(&transform_obsidian_chunk(
+                chunk,
+                &highlight_re,
+                &wikilink_re,
+            ));
             rebuilt.push_str(m.as_str());
             last = m.end();
         }
@@ -305,10 +311,7 @@ pub(crate) fn isolate_standalone_br_lines(text: &str) -> String {
 
         out.push((*line).to_string());
 
-        let prefix = prefix_re
-            .find(line)
-            .map(|m| m.as_str())
-            .unwrap_or("");
+        let prefix = prefix_re.find(line).map(|m| m.as_str()).unwrap_or("");
         let rest = &line[prefix.len()..];
         if count_only_br_tags(rest).is_some() {
             let prev_is_blank = if i == 0 {
@@ -321,9 +324,8 @@ pub(crate) fn isolate_standalone_br_lines(text: &str) -> String {
             if prev_is_blank {
                 if let Some(next) = lines.get(i + 1) {
                     let next_prefix = prefix_re.find(next).map(|m| m.as_str()).unwrap_or("");
-                    let same_quote_depth =
-                        prefix.chars().filter(|&c| c == '>').count()
-                            == next_prefix.chars().filter(|&c| c == '>').count();
+                    let same_quote_depth = prefix.chars().filter(|&c| c == '>').count()
+                        == next_prefix.chars().filter(|&c| c == '>').count();
                     if same_quote_depth && !next[next_prefix.len()..].trim().is_empty() {
                         out.push(prefix.trim_end().to_string());
                     }
@@ -445,7 +447,11 @@ pub(super) fn separate_blockquotes_and_fences(text: &str) -> String {
         let trimmed = line.trim_start();
         if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
             if !in_fence {
-                if out.last().map(|s: &String| !s.trim().is_empty()).unwrap_or(false) {
+                if out
+                    .last()
+                    .map(|s: &String| !s.trim().is_empty())
+                    .unwrap_or(false)
+                {
                     out.push(String::new());
                 }
                 out.push((*line).to_string());

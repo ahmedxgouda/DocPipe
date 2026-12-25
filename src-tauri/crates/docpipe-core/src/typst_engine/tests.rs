@@ -7,19 +7,61 @@ use crate::types::{CoverImageFit, MarkdownOptions, PageMargins, PageSize, PdfThe
 fn theme_registry_resolves_all_builtin_themes_consistently() {
     let variants = [
         (PdfTheme::ArabicBook, "arabic-book", false, true, true),
-        (PdfTheme::ArabicBookDark, "arabic-book-dark", true, true, true),
-        (PdfTheme::ArabicParchment, "arabic-parchment", false, true, true),
+        (
+            PdfTheme::ArabicBookDark,
+            "arabic-book-dark",
+            true,
+            true,
+            true,
+        ),
+        (
+            PdfTheme::ArabicParchment,
+            "arabic-parchment",
+            false,
+            true,
+            true,
+        ),
         (PdfTheme::ArabicAndalus, "arabic-andalus", false, true, true),
         (PdfTheme::ArabicCrimson, "arabic-crimson", false, true, true),
-        (PdfTheme::ArabicMidnight, "arabic-midnight", true, true, true),
-        (PdfTheme::ArabicOliveDark, "arabic-olive-dark", true, true, true),
-        (PdfTheme::AcademicClean, "academic-clean", false, false, false),
-        (PdfTheme::EditorialSerif, "editorial-serif", false, false, false),
+        (
+            PdfTheme::ArabicMidnight,
+            "arabic-midnight",
+            true,
+            true,
+            true,
+        ),
+        (
+            PdfTheme::ArabicOliveDark,
+            "arabic-olive-dark",
+            true,
+            true,
+            true,
+        ),
+        (
+            PdfTheme::AcademicClean,
+            "academic-clean",
+            false,
+            false,
+            false,
+        ),
+        (
+            PdfTheme::EditorialSerif,
+            "editorial-serif",
+            false,
+            false,
+            false,
+        ),
         (PdfTheme::SepiaReader, "sepia-reader", false, false, false),
         (PdfTheme::ForestSage, "forest-sage", false, false, false),
         (PdfTheme::MinimalDark, "minimal-dark", true, false, false),
         (PdfTheme::NordSlate, "nord-slate", true, false, false),
-        (PdfTheme::ObsidianAmber, "obsidian-amber", true, false, false),
+        (
+            PdfTheme::ObsidianAmber,
+            "obsidian-amber",
+            true,
+            false,
+            false,
+        ),
         (
             PdfTheme::CompactStudySheet,
             "compact-study-sheet",
@@ -115,9 +157,9 @@ fn renders_custom_cover_image_modes_and_falls_back_when_missing() {
     };
     let built = build_typst_document(md, &opts_cover, true);
     assert!(built.vfiles.contains_key("docpipe_custom_cover.png"));
-    assert!(built
-        .source
-        .contains("image(\"docpipe_custom_cover.png\", width: 100%, height: 100%, fit: \"cover\")"));
+    assert!(built.source.contains(
+        "image(\"docpipe_custom_cover.png\", width: 100%, height: 100%, fit: \"cover\")"
+    ));
     assert!(!built.source.contains("transparentize"));
 
     let out_pdf = dir.path().join("custom_cover.pdf");
@@ -134,7 +176,9 @@ fn renders_custom_cover_image_modes_and_falls_back_when_missing() {
     let built_overlay = build_typst_document(md, &opts_overlay, true);
     assert!(built_overlay.source.contains("fit: \"contain\""));
     assert!(built_overlay.source.contains("transparentize(18%)"));
-    assert!(built_overlay.vfiles.contains_key("docpipe_cover_divider.svg"));
+    assert!(built_overlay
+        .vfiles
+        .contains_key("docpipe_cover_divider.svg"));
 
     let out_overlay_pdf = dir.path().join("custom_cover_overlay.pdf");
     let rendered_overlay =
@@ -143,11 +187,18 @@ fn renders_custom_cover_image_modes_and_falls_back_when_missing() {
 
     // 3. Missing custom cover path falls back gracefully to built-in Islamic cover
     let opts_missing = MarkdownOptions {
-        custom_cover_image: Some(dir.path().join("does_not_exist.png").to_string_lossy().to_string()),
+        custom_cover_image: Some(
+            dir.path()
+                .join("does_not_exist.png")
+                .to_string_lossy()
+                .to_string(),
+        ),
         ..opts_cover
     };
     let built_fallback = build_typst_document(md, &opts_missing, true);
-    assert!(built_fallback.vfiles.contains_key("docpipe_cover_frame.svg"));
+    assert!(built_fallback
+        .vfiles
+        .contains_key("docpipe_cover_frame.svg"));
     let out_fallback_pdf = dir.path().join("fallback_cover.pdf");
     render_markdown_to_pdf_typst(md, &opts_missing, &out_fallback_pdf, String::new()).unwrap();
 }
@@ -222,13 +273,28 @@ fn renders_nested_lists_with_guide_lines_across_themes_and_directions() {
     assert!(built_en.source.contains("#dp_list(3)["));
 
     let cases = [
-        ("en_academic_clean.pdf", en_md, PdfTheme::AcademicClean, false),
-        ("en_editorial_serif.pdf", en_md, PdfTheme::EditorialSerif, false),
+        (
+            "en_academic_clean.pdf",
+            en_md,
+            PdfTheme::AcademicClean,
+            false,
+        ),
+        (
+            "en_editorial_serif.pdf",
+            en_md,
+            PdfTheme::EditorialSerif,
+            false,
+        ),
         ("en_sepia_reader.pdf", en_md, PdfTheme::SepiaReader, false),
         ("en_forest_sage.pdf", en_md, PdfTheme::ForestSage, false),
         ("en_minimal_dark.pdf", en_md, PdfTheme::MinimalDark, false),
         ("en_nord_slate.pdf", en_md, PdfTheme::NordSlate, false),
-        ("en_obsidian_amber.pdf", en_md, PdfTheme::ObsidianAmber, false),
+        (
+            "en_obsidian_amber.pdf",
+            en_md,
+            PdfTheme::ObsidianAmber,
+            false,
+        ),
         ("en_compact.pdf", en_md, PdfTheme::CompactStudySheet, false),
         ("ar_book.pdf", ar_md, PdfTheme::ArabicBook, true),
         ("ar_book_dark.pdf", ar_md, PdfTheme::ArabicBookDark, true),

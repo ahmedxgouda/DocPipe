@@ -122,8 +122,7 @@ pub async fn check_github_latest_tag(
         .build()?;
     let ua = format!("DocPipe/{}", normalize_version_tag(current_version));
 
-    let latest_release_url =
-        format!("https://api.github.com/repos/{owner}/{repo}/releases/latest");
+    let latest_release_url = format!("https://api.github.com/repos/{owner}/{repo}/releases/latest");
     let resp = client
         .get(&latest_release_url)
         .header(USER_AGENT, &ua)

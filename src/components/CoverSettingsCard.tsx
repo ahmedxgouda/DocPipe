@@ -25,17 +25,12 @@ export const CoverSettingsCard: React.FC<CoverSettingsCardProps> = ({
 }) => {
   const t = TRANSLATIONS[uiLocale];
   const hasCustomCover = Boolean(markdownOpts.customCoverImage);
-  const fileName = extractCoverLabel(
-    markdownOpts.customCoverImage,
-    t.builtInIslamicCover
-  );
+  const fileName = extractCoverLabel(markdownOpts.customCoverImage, t.builtInIslamicCover);
 
   return (
     <div className="rounded-xl border border-border/80 bg-background/55 p-2.5 space-y-2.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-medium text-muted-foreground">
-          {t.coverSourceLabel}
-        </span>
+        <span className="text-[11px] font-medium text-muted-foreground">{t.coverSourceLabel}</span>
         {hasCustomCover && (
           <button
             type="button"
@@ -120,9 +115,7 @@ export const CoverSettingsCard: React.FC<CoverSettingsCardProps> = ({
 
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <div className="text-[11px] font-medium text-foreground">
-                {t.coverOverlayText}
-              </div>
+              <div className="text-[11px] font-medium text-foreground">{t.coverOverlayText}</div>
               <div className="text-[10px] text-muted-foreground leading-snug">
                 {t.coverOverlayTextSub}
               </div>

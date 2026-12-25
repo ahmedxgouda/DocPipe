@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   BookOpen,
   FileCode2,
@@ -45,9 +45,7 @@ const SectionHeader: React.FC<{
       <div className="flex h-6 w-6 items-center justify-center rounded-md bg-primary/12 text-primary">
         <Icon className="h-3.5 w-3.5" />
       </div>
-      <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground">
-        {title}
-      </h3>
+      <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground">{title}</h3>
     </div>
     {badge && (
       <Badge variant="default" className="font-mono text-[10px]">
@@ -91,18 +89,21 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   const [newDeckName, setNewDeckName] = useState("");
   const [showNewDeckInput, setShowNewDeckInput] = useState(false);
   const [themeFilter, setThemeFilter] = useState<"all" | "en" | "ar">("all");
-  const [titleDraft, setTitleDraft] = useState(markdownOpts.title);
-  const [descriptionDraft, setDescriptionDraft] = useState(
-    markdownOpts.description
-  );
+  const [titleDraftState, setTitleDraftState] = useState({
+    base: markdownOpts.title,
+    value: markdownOpts.title,
+  });
+  const [descriptionDraftState, setDescriptionDraftState] = useState({
+    base: markdownOpts.description,
+    value: markdownOpts.description,
+  });
 
-  useEffect(() => {
-    setTitleDraft(markdownOpts.title);
-  }, [markdownOpts.title]);
-
-  useEffect(() => {
-    setDescriptionDraft(markdownOpts.description);
-  }, [markdownOpts.description]);
+  const titleDraft =
+    titleDraftState.base === markdownOpts.title ? titleDraftState.value : markdownOpts.title;
+  const descriptionDraft =
+    descriptionDraftState.base === markdownOpts.description
+      ? descriptionDraftState.value
+      : markdownOpts.description;
 
   const commitTitle = () => {
     if (titleDraft !== markdownOpts.title) {
@@ -117,15 +118,10 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   };
 
   const rangeCheck = validatePageRange(pageRange, pdfMeta?.pageCount ?? 0);
-  const availableFields = ankiMeta.modelFields[ankiOpts.modelName] ?? [
-    "Front",
-    "Back",
-  ];
+  const availableFields = ankiMeta.modelFields[ankiOpts.modelName] ?? ["Front", "Back"];
 
   const effectiveScalePct = Math.round(
-    getPageSizeFactor(markdownOpts.pageSize) *
-      (markdownOpts.fontScale || 1) *
-      100
+    getPageSizeFactor(markdownOpts.pageSize) * (markdownOpts.fontScale || 1) * 100
   );
 
   const handleAddTag = () => {
@@ -180,9 +176,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
               >
                 <FolderOpen className="h-3.5 w-3.5 text-primary shrink-0" />
                 <span className="truncate font-mono text-[11px]">
-                  {markdownFilePath
-                    ? markdownFilePath.split(/[\\/]/).pop()
-                    : t.openMd}
+                  {markdownFilePath ? markdownFilePath.split(/[\\/]/).pop() : t.openMd}
                 </span>
               </Button>
 
@@ -212,9 +206,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                       variant="ghost"
                       size="icon"
                       className="h-7 w-7 shrink-0"
-                      onClick={() =>
-                        onMarkdownOptsChange({ ...markdownOpts, imagesDir: null })
-                      }
+                      onClick={() => onMarkdownOptsChange({ ...markdownOpts, imagesDir: null })}
                     >
                       <X className="h-3 w-3" />
                     </Button>
@@ -252,7 +244,12 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                 <Input
                   dir={uiLocale === "ar" ? "rtl" : "ltr"}
                   value={titleDraft}
-                  onChange={(e) => setTitleDraft(e.target.value)}
+                  onChange={(e) =>
+                    setTitleDraftState({
+                      base: markdownOpts.title,
+                      value: e.target.value,
+                    })
+                  }
                   onBlur={commitTitle}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.ctrlKey && !e.metaKey) {
@@ -269,7 +266,12 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                 <Input
                   dir={uiLocale === "ar" ? "rtl" : "ltr"}
                   value={descriptionDraft}
-                  onChange={(e) => setDescriptionDraft(e.target.value)}
+                  onChange={(e) =>
+                    setDescriptionDraftState({
+                      base: markdownOpts.description,
+                      value: e.target.value,
+                    })
+                  }
                   onBlur={commitDescription}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.ctrlKey && !e.metaKey) {
@@ -386,9 +388,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                     <button
                       key={sz}
                       type="button"
-                      onClick={() =>
-                        onMarkdownOptsChange({ ...markdownOpts, pageSize: sz })
-                      }
+                      onClick={() => onMarkdownOptsChange({ ...markdownOpts, pageSize: sz })}
                       className={cn(
                         "rounded-md py-1 font-mono text-[10px] uppercase transition-colors",
                         markdownOpts.pageSize === sz
@@ -403,17 +403,13 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[11px] font-medium text-muted-foreground">
-                  {t.margins}
-                </label>
+                <label className="text-[11px] font-medium text-muted-foreground">{t.margins}</label>
                 <div className="grid grid-cols-3 gap-1 rounded-lg border border-border bg-background/60 p-0.5">
                   {(["compact", "normal", "wide"] as PageMargins[]).map((m) => (
                     <button
                       key={m}
                       type="button"
-                      onClick={() =>
-                        onMarkdownOptsChange({ ...markdownOpts, margins: m })
-                      }
+                      onClick={() => onMarkdownOptsChange({ ...markdownOpts, margins: m })}
                       className={cn(
                         "rounded-md py-1 text-[10px] transition-colors",
                         markdownOpts.margins === m
@@ -421,11 +417,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                           : "text-muted-foreground hover:text-foreground"
                       )}
                     >
-                      {m === "compact"
-                        ? t.marginSm
-                        : m === "normal"
-                          ? t.marginMd
-                          : t.marginLg}
+                      {m === "compact" ? t.marginSm : m === "normal" ? t.marginMd : t.marginLg}
                     </button>
                   ))}
                 </div>
@@ -442,10 +434,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                 <span className="rounded bg-elevated px-1.5 py-0.5 font-mono text-[10.5px] text-primary">
                   {Math.round((markdownOpts.fontScale || 1) * 100)}%
                   {markdownOpts.pageSize !== "a5" && (
-                    <span className="text-muted-foreground">
-                      {" "}
-                      (eff {effectiveScalePct}%)
-                    </span>
+                    <span className="text-muted-foreground"> (eff {effectiveScalePct}%)</span>
                   )}
                 </span>
               </div>
@@ -457,9 +446,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                     <button
                       key={sc}
                       type="button"
-                      onClick={() =>
-                        onMarkdownOptsChange({ ...markdownOpts, fontScale: sc })
-                      }
+                      onClick={() => onMarkdownOptsChange({ ...markdownOpts, fontScale: sc })}
                       className={cn(
                         "rounded-md py-0.5 font-mono text-[10px] transition-colors",
                         active
@@ -485,21 +472,15 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                   })
                 }
               />
-              <p className="text-[10px] text-muted-foreground leading-snug">
-                {t.textScaleHint}
-              </p>
+              <p className="text-[10px] text-muted-foreground leading-snug">{t.textScaleHint}</p>
             </div>
 
             {/* Book Structure & RTL Toggles */}
             <div className="space-y-2 pt-1">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <div className="text-xs font-medium text-foreground">
-                    {t.includeToc}
-                  </div>
-                  <div className="text-[10.5px] text-muted-foreground">
-                    {t.includeTocSub}
-                  </div>
+                  <div className="text-xs font-medium text-foreground">{t.includeToc}</div>
+                  <div className="text-[10.5px] text-muted-foreground">{t.includeTocSub}</div>
                 </div>
                 <Switch
                   checked={markdownOpts.includeToc}
@@ -511,12 +492,8 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
 
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <div className="text-xs font-medium text-foreground">
-                    {t.includeCover}
-                  </div>
-                  <div className="text-[10.5px] text-muted-foreground">
-                    {t.includeCoverSub}
-                  </div>
+                  <div className="text-xs font-medium text-foreground">{t.includeCover}</div>
+                  <div className="text-[10.5px] text-muted-foreground">{t.includeCoverSub}</div>
                 </div>
                 <Switch
                   checked={markdownOpts.includeCover}
@@ -539,29 +516,19 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
 
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <div className="text-xs font-medium text-foreground">
-                    {t.rtlDirection}
-                  </div>
-                  <div className="text-[10.5px] text-muted-foreground">
-                    {t.rtlDirectionSub}
-                  </div>
+                  <div className="text-xs font-medium text-foreground">{t.rtlDirection}</div>
+                  <div className="text-[10.5px] text-muted-foreground">{t.rtlDirectionSub}</div>
                 </div>
                 <Switch
                   checked={markdownOpts.rtl}
-                  onCheckedChange={(rtl) =>
-                    onMarkdownOptsChange({ ...markdownOpts, rtl })
-                  }
+                  onCheckedChange={(rtl) => onMarkdownOptsChange({ ...markdownOpts, rtl })}
                 />
               </div>
 
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <div className="text-xs font-medium text-foreground">
-                    {t.omitH1}
-                  </div>
-                  <div className="text-[10.5px] text-muted-foreground">
-                    {t.omitH1Sub}
-                  </div>
+                  <div className="text-xs font-medium text-foreground">{t.omitH1}</div>
+                  <div className="text-[10.5px] text-muted-foreground">{t.omitH1Sub}</div>
                 </div>
                 <Switch
                   checked={markdownOpts.dropFirstH1}
@@ -608,9 +575,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
               <div className="rounded-xl border border-border/80 bg-background/50 px-3 py-2 text-[11px] text-muted-foreground">
                 {pdfMeta ? (
                   <div className="flex items-center justify-between gap-2 font-mono">
-                    <span className="truncate text-foreground">
-                      {pdfMeta.fileName}
-                    </span>
+                    <span className="truncate text-foreground">{pdfMeta.fileName}</span>
                     <Badge variant="success">{pdfMeta.pageCount}p</Badge>
                   </div>
                 ) : (
@@ -637,8 +602,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                     dir="ltr"
                     className={cn(
                       "font-mono text-xs",
-                      !rangeCheck.valid &&
-                        "border-destructive focus-visible:ring-destructive"
+                      !rangeCheck.valid && "border-destructive focus-visible:ring-destructive"
                     )}
                     value={pageRange}
                     onChange={(e) => onPageRangeChange(e.target.value)}
@@ -656,9 +620,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                   )}
                 </div>
                 {!rangeCheck.valid && (
-                  <p className="text-[10.5px] text-destructive">
-                    {rangeCheck.error}
-                  </p>
+                  <p className="text-[10.5px] text-destructive">{rangeCheck.error}</p>
                 )}
               </div>
             )}
@@ -668,11 +630,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
         {/* ======================== STAGE 3: IMAGES ======================== */}
         {activeStages.has("images") && (
           <section className="p-4 space-y-3.5">
-            <SectionHeader
-              icon={ImageIcon}
-              title={t.secImages}
-              badge={`${imageOpts.dpi} DPI`}
-            />
+            <SectionHeader icon={ImageIcon} title={t.secImages} badge={`${imageOpts.dpi} DPI`} />
 
             {preset === "images-to-anki" && (
               <Button
@@ -719,9 +677,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                 min={100}
                 max={350}
                 step={25}
-                onValueChange={([dpi]) =>
-                  onImageOptsChange({ ...imageOpts, dpi })
-                }
+                onValueChange={([dpi]) => onImageOptsChange({ ...imageOpts, dpi })}
               />
             </div>
 
@@ -735,9 +691,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                   <button
                     key={fmt}
                     type="button"
-                    onClick={() =>
-                      onImageOptsChange({ ...imageOpts, format: fmt })
-                    }
+                    onClick={() => onImageOptsChange({ ...imageOpts, format: fmt })}
                     className={cn(
                       "rounded-md py-1 font-mono text-xs uppercase transition-colors",
                       imageOpts.format === fmt
@@ -754,9 +708,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
             {/* Optional Resize & Compress */}
             <div className="space-y-2.5 pt-0.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs text-foreground">
-                  {t.resizeMaxWidth}
-                </span>
+                <span className="text-xs text-foreground">{t.resizeMaxWidth}</span>
                 <Switch
                   checked={imageOpts.resizeEnabled}
                   onCheckedChange={(resizeEnabled) =>
@@ -768,26 +720,20 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                 <div className="space-y-1.5 rounded-lg border border-border/80 bg-background/50 p-2.5">
                   <div className="flex justify-between text-[11px]">
                     <span className="text-muted-foreground">{t.maxWidth}</span>
-                    <span className="font-mono text-foreground">
-                      {imageOpts.maxWidth}px
-                    </span>
+                    <span className="font-mono text-foreground">{imageOpts.maxWidth}px</span>
                   </div>
                   <Slider
                     value={[imageOpts.maxWidth]}
                     min={800}
                     max={2400}
                     step={100}
-                    onValueChange={([maxWidth]) =>
-                      onImageOptsChange({ ...imageOpts, maxWidth })
-                    }
+                    onValueChange={([maxWidth]) => onImageOptsChange({ ...imageOpts, maxWidth })}
                   />
                 </div>
               )}
 
               <div className="flex items-center justify-between">
-                <span className="text-xs text-foreground">
-                  {t.compressOutput}
-                </span>
+                <span className="text-xs text-foreground">{t.compressOutput}</span>
                 <Switch
                   checked={imageOpts.compressEnabled}
                   onCheckedChange={(compressEnabled) =>
@@ -799,18 +745,14 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                 <div className="space-y-1.5 rounded-lg border border-border/80 bg-background/50 p-2.5">
                   <div className="flex justify-between text-[11px]">
                     <span className="text-muted-foreground">{t.quality}</span>
-                    <span className="font-mono text-foreground">
-                      {imageOpts.quality}%
-                    </span>
+                    <span className="font-mono text-foreground">{imageOpts.quality}%</span>
                   </div>
                   <Slider
                     value={[imageOpts.quality]}
                     min={50}
                     max={100}
                     step={5}
-                    onValueChange={([quality]) =>
-                      onImageOptsChange({ ...imageOpts, quality })
-                    }
+                    onValueChange={([quality]) => onImageOptsChange({ ...imageOpts, quality })}
                   />
                 </div>
               )}
@@ -823,12 +765,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
           <section className="p-4 space-y-3.5">
             <div className="flex items-center justify-between">
               <SectionHeader icon={Layers} title={t.secAnki} />
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-6 w-6 -mt-3"
-                onClick={onRefreshAnki}
-              >
+              <Button variant="ghost" size="icon" className="h-6 w-6 -mt-3" onClick={onRefreshAnki}>
                 <RefreshCw className="h-3 w-3" />
               </Button>
             </div>
@@ -868,22 +805,14 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
               ) : (
                 <Select
                   value={ankiOpts.deckName}
-                  onValueChange={(deckName) =>
-                    onAnkiOptsChange({ ...ankiOpts, deckName })
-                  }
+                  onValueChange={(deckName) => onAnkiOptsChange({ ...ankiOpts, deckName })}
                 >
                   <SelectTrigger className="font-mono text-xs">
                     <SelectValue placeholder={t.targetDeck} />
                   </SelectTrigger>
                   <SelectContent>
-                    {Array.from(
-                      new Set([ankiOpts.deckName, ...ankiMeta.decks])
-                    ).map((deck) => (
-                      <SelectItem
-                        key={deck}
-                        value={deck}
-                        className="font-mono text-xs"
-                      >
+                    {Array.from(new Set([ankiOpts.deckName, ...ankiMeta.decks])).map((deck) => (
+                      <SelectItem key={deck} value={deck} className="font-mono text-xs">
                         {deck}
                       </SelectItem>
                     ))}
@@ -891,24 +820,17 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                 </Select>
               )}
               {!ankiConnected && (
-                <p className="text-[10.5px] text-[#F59E0B]">
-                  {t.offlineApkgHint}
-                </p>
+                <p className="text-[10.5px] text-[#F59E0B]">{t.offlineApkgHint}</p>
               )}
             </div>
 
             {/* Note Type Dropdown */}
             <div className="space-y-1.5">
-              <label className="text-[11px] font-medium text-muted-foreground">
-                {t.noteType}
-              </label>
+              <label className="text-[11px] font-medium text-muted-foreground">{t.noteType}</label>
               <Select
                 value={ankiOpts.modelName}
                 onValueChange={(modelName) => {
-                  const fields = ankiMeta.modelFields[modelName] ?? [
-                    "Front",
-                    "Back",
-                  ];
+                  const fields = ankiMeta.modelFields[modelName] ?? ["Front", "Back"];
                   onAnkiOptsChange({
                     ...ankiOpts,
                     modelName,
@@ -924,9 +846,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                   <SelectValue placeholder={t.noteType} />
                 </SelectTrigger>
                 <SelectContent>
-                  {Array.from(
-                    new Set([ankiOpts.modelName, ...ankiMeta.models])
-                  ).map((model) => (
+                  {Array.from(new Set([ankiOpts.modelName, ...ankiMeta.models])).map((model) => (
                     <SelectItem key={model} value={model}>
                       {model}
                     </SelectItem>
@@ -943,9 +863,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <span className="text-[10px] text-muted-foreground">
-                    {t.imageTo}
-                  </span>
+                  <span className="text-[10px] text-muted-foreground">{t.imageTo}</span>
                   <Select
                     value={ankiOpts.fieldMapping.imageField}
                     onValueChange={(imageField) =>
@@ -969,9 +887,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                 </div>
 
                 <div className="space-y-1">
-                  <span className="text-[10px] text-muted-foreground">
-                    {t.promptTo}
-                  </span>
+                  <span className="text-[10px] text-muted-foreground">{t.promptTo}</span>
                   <Select
                     value={ankiOpts.fieldMapping.promptField}
                     onValueChange={(promptField) =>
@@ -1041,12 +957,8 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
             {/* Duplicate Protection Marker */}
             <div className="flex items-center justify-between pt-1">
               <div>
-                <div className="text-xs font-medium text-foreground">
-                  {t.dedupeGuard}
-                </div>
-                <div className="text-[10.5px] text-muted-foreground">
-                  {t.dedupeGuardSub}
-                </div>
+                <div className="text-xs font-medium text-foreground">{t.dedupeGuard}</div>
+                <div className="text-[10.5px] text-muted-foreground">{t.dedupeGuardSub}</div>
               </div>
               <Switch
                 checked={ankiOpts.embedDedupeMarker}
