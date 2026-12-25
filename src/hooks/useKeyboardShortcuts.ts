@@ -19,9 +19,7 @@ export function useKeyboardShortcuts({
       const target = e.target as HTMLElement | null;
       const isEditable =
         target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.isContentEditable);
+        (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
 
       // Ctrl/Cmd + Enter always runs the pipeline
       if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {

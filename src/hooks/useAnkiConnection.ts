@@ -1,9 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import {
-  checkAnkiConnection,
-  createAnkiDeck,
-  getAnkiMetadata,
-} from "@/lib/tauri-api";
+import { checkAnkiConnection, createAnkiDeck, getAnkiMetadata } from "@/lib/tauri-api";
 import type { AnkiMetadata } from "@/interfaces/anki-metadata";
 import type { AnkiStatus } from "@/interfaces/anki-status";
 
@@ -42,9 +38,16 @@ export function useAnkiConnection(ankiUrl: string) {
   }, [ankiUrl]);
 
   useEffect(() => {
-    refreshAnki();
-    const interval = setInterval(refreshAnki, 15000);
-    return () => clearInterval(interval);
+    const initialTimer = setTimeout(() => {
+      void refreshAnki();
+    }, 0);
+    const interval = setInterval(() => {
+      void refreshAnki();
+    }, 15000);
+    return () => {
+      clearTimeout(initialTimer);
+      clearInterval(interval);
+    };
   }, [refreshAnki]);
 
   const createDeck = useCallback(

@@ -14,8 +14,18 @@ pub fn page_dimensions_mm(page_size: PageSize) -> (f32, f32) {
 }
 
 /// Build an 8-pointed Islamic star (Rub el Hizb / Khatam) centered at `(cx, cy)` with outer radius `r`.
-fn push_rub_el_hizb(out: &mut String, cx: f32, cy: f32, r: f32, stroke: &str, sw: f32, fill: &str, fill_opacity: f32) {
-    let half = r * 0.7071;
+#[allow(clippy::too_many_arguments)]
+fn push_rub_el_hizb(
+    out: &mut String,
+    cx: f32,
+    cy: f32,
+    r: f32,
+    stroke: &str,
+    sw: f32,
+    fill: &str,
+    fill_opacity: f32,
+) {
+    let half = r * std::f32::consts::FRAC_1_SQRT_2;
     let _ = write!(
         out,
         r#"<rect x="{:.2}" y="{:.2}" width="{:.2}" height="{:.2}" fill="{fill}" fill-opacity="{fill_opacity:.2}" stroke="{stroke}" stroke-width="{sw:.2}"/>"#,
@@ -218,10 +228,9 @@ pub fn build_islamic_cover_frame_svg(colors: &ThemeColors, page_size: PageSize) 
     let x1 = w - m4;
     let y0 = m4;
     let y1 = h - m4;
-    let _ = write!(
+    let _ = writeln!(
         svg,
-        r##"  <path d="M {:.2},{:.2} L {:.2},{:.2} A {notch:.2},{notch:.2} 0 0,0 {:.2},{:.2} L {:.2},{:.2} A {notch:.2},{notch:.2} 0 0,0 {:.2},{:.2} L {:.2},{:.2} A {notch:.2},{notch:.2} 0 0,0 {:.2},{:.2} L {:.2},{:.2} A {notch:.2},{notch:.2} 0 0,0 {:.2},{:.2} Z" fill="none" stroke="{gold}" stroke-width="{:.2}"/>
-"##,
+        r##"  <path d="M {:.2},{:.2} L {:.2},{:.2} A {notch:.2},{notch:.2} 0 0,0 {:.2},{:.2} L {:.2},{:.2} A {notch:.2},{notch:.2} 0 0,0 {:.2},{:.2} L {:.2},{:.2} A {notch:.2},{notch:.2} 0 0,0 {:.2},{:.2} L {:.2},{:.2} A {notch:.2},{notch:.2} 0 0,0 {:.2},{:.2} Z" fill="none" stroke="{gold}" stroke-width="{:.2}"/>"##,
         x0 + notch,
         y0,
         x1 - notch,
@@ -250,10 +259,9 @@ pub fn build_islamic_cover_frame_svg(colors: &ThemeColors, page_size: PageSize) 
     let ix1 = x1 - inset;
     let iy0 = y0 + inset;
     let iy1 = y1 - inset;
-    let _ = write!(
+    let _ = writeln!(
         svg,
-        r##"  <path d="M {:.2},{:.2} L {:.2},{:.2} A {n2:.2},{n2:.2} 0 0,0 {:.2},{:.2} L {:.2},{:.2} A {n2:.2},{n2:.2} 0 0,0 {:.2},{:.2} L {:.2},{:.2} A {n2:.2},{n2:.2} 0 0,0 {:.2},{:.2} L {:.2},{:.2} A {n2:.2},{n2:.2} 0 0,0 {:.2},{:.2} Z" fill="none" stroke="{gold}" stroke-width="{:.2}" stroke-opacity="0.55"/>
-"##,
+        r##"  <path d="M {:.2},{:.2} L {:.2},{:.2} A {n2:.2},{n2:.2} 0 0,0 {:.2},{:.2} L {:.2},{:.2} A {n2:.2},{n2:.2} 0 0,0 {:.2},{:.2} L {:.2},{:.2} A {n2:.2},{n2:.2} 0 0,0 {:.2},{:.2} L {:.2},{:.2} A {n2:.2},{n2:.2} 0 0,0 {:.2},{:.2} Z" fill="none" stroke="{gold}" stroke-width="{:.2}" stroke-opacity="0.55"/>"##,
         ix0 + n2,
         iy0,
         ix1 - n2,
@@ -398,7 +406,9 @@ pub fn load_custom_cover_for_typst(source: &str) -> Option<(Vec<u8>, &'static st
         let (meta, payload) = rest.split_once(',')?;
         let mime = meta.split(';').next()?.trim().to_lowercase();
         let bytes = if meta.contains(";base64") {
-            base64::engine::general_purpose::STANDARD.decode(payload.trim()).ok()?
+            base64::engine::general_purpose::STANDARD
+                .decode(payload.trim())
+                .ok()?
         } else {
             payload.as_bytes().to_vec()
         };

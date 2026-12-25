@@ -1,12 +1,5 @@
 import React from "react";
-import {
-  CheckSquare,
-  Crop,
-  Grid2x2,
-  RotateCw,
-  Square,
-  Trash2,
-} from "lucide-react";
+import { CheckSquare, Crop, Grid2x2, RotateCw, Square, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import type { CanvasGridActionBarProps } from "@/interfaces/props/canvas-grid-action-bar-props";
@@ -28,21 +21,11 @@ export const CanvasGridActionBar: React.FC<CanvasGridActionBarProps> = ({
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center px-4">
       <div className="glass-bar pointer-events-auto flex items-center gap-2 rounded-xl border border-border/90 px-3 py-1.5 shadow-2xl shadow-black/40">
-        <Button
-          variant="ghost"
-          size="xs"
-          onClick={() => onSelectAll(true)}
-          className="gap-1"
-        >
+        <Button variant="ghost" size="xs" onClick={() => onSelectAll(true)} className="gap-1">
           <CheckSquare className="h-3.5 w-3.5 text-primary" />
           {t.allBtn}
         </Button>
-        <Button
-          variant="ghost"
-          size="xs"
-          onClick={() => onSelectAll(false)}
-          className="gap-1"
-        >
+        <Button variant="ghost" size="xs" onClick={() => onSelectAll(false)} className="gap-1">
           <Square className="h-3.5 w-3.5" />
           {t.noneBtn}
         </Button>

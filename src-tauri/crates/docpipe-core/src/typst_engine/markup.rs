@@ -56,10 +56,8 @@ pub(super) fn escape_typst_string(text: &str) -> String {
 
 /// Format inline Obsidian syntax (`==highlight==`, `[[Note|Alias]]`) inside plain text segments into Typst content.
 pub(super) fn format_text_with_obsidian(text: &str) -> String {
-    let token_re = Regex::new(
-        r"==(\S(?:.*?\S)?)==|==(\S)==|\[\[([^\]|]+?)(?:\|([^\]]+))?\]\]",
-    )
-    .expect("valid obsidian inline regex");
+    let token_re = Regex::new(r"==(\S(?:.*?\S)?)==|==(\S)==|\[\[([^\]|]+?)(?:\|([^\]]+))?\]\]")
+        .expect("valid obsidian inline regex");
 
     let mut out = String::with_capacity(text.len() + 16);
     let mut last = 0;
@@ -130,10 +128,14 @@ fn format_text_with_obsidian_and_br(text: &str) -> String {
     for m in br_re.find_iter(text) {
         let seg = &text[last..m.start()];
         if !seg.trim().is_empty() {
-            out.push_str(&preserve_multi_spaces_typst(&format_text_with_obsidian(seg)));
+            out.push_str(&preserve_multi_spaces_typst(&format_text_with_obsidian(
+                seg,
+            )));
             prev_was_break = false;
         } else if !seg.is_empty() && !prev_was_break {
-            out.push_str(&preserve_multi_spaces_typst(&format_text_with_obsidian(seg)));
+            out.push_str(&preserve_multi_spaces_typst(&format_text_with_obsidian(
+                seg,
+            )));
         }
 
         if prev_was_break {
@@ -168,8 +170,8 @@ pub(super) fn format_callout_line(
 ) -> String {
     let wiki_img_re =
         Regex::new(r"!\[\[([^\]|]+?)(?:\|([^\]]*))?\]\]").expect("valid wiki img regex");
-    let md_img_re = Regex::new(r"!\[([^\]]*)\]\(([^)\s]+)(?:\s+[^)]*)?\)")
-        .expect("valid md img regex");
+    let md_img_re =
+        Regex::new(r"!\[([^\]]*)\]\(([^)\s]+)(?:\s+[^)]*)?\)").expect("valid md img regex");
 
     if let Some(caps) = wiki_img_re.captures(line.trim()) {
         if caps.get(0).unwrap().as_str() == line.trim() {

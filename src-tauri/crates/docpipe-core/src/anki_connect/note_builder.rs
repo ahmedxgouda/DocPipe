@@ -10,14 +10,8 @@ pub fn content_addressed_filename(original_name: &str, bytes: &[u8]) -> String {
     let short_hash = &digest[..12];
 
     let path = Path::new(original_name);
-    let stem = path
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .unwrap_or("card");
-    let ext = path
-        .extension()
-        .and_then(|e| e.to_str())
-        .unwrap_or("png");
+    let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("card");
+    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("png");
 
     format!("{stem}-{short_hash}.{ext}")
 }

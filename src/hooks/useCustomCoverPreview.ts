@@ -6,24 +6,20 @@ import { readImageDataUrl } from "@/lib/tauri-api";
  * into a safe `data:image/...` URI usable inside the live `<iframe srcDoc>` preview and sidebar thumbnail.
  */
 export function useCustomCoverPreview(customCoverImage: string | null): string | null {
-  const [previewUrl, setPreviewUrl] = useState<string | null>(
-    customCoverImage?.startsWith("data:image/") ? customCoverImage : null
-  );
+  const [resolved, setResolved] = useState<{
+    source: string;
+    url: string | null;
+  } | null>(null);
 
   useEffect(() => {
-    if (!customCoverImage) {
-      setPreviewUrl(null);
-      return;
-    }
-    if (customCoverImage.startsWith("data:image/")) {
-      setPreviewUrl(customCoverImage);
+    if (!customCoverImage || customCoverImage.startsWith("data:image/")) {
       return;
     }
 
     let cancelled = false;
     void readImageDataUrl(customCoverImage).then((url) => {
       if (!cancelled) {
-        setPreviewUrl(url);
+        setResolved({ source: customCoverImage, url });
       }
     });
     return () => {
@@ -31,5 +27,7 @@ export function useCustomCoverPreview(customCoverImage: string | null): string |
     };
   }, [customCoverImage]);
 
-  return previewUrl;
+  if (!customCoverImage) return null;
+  if (customCoverImage.startsWith("data:image/")) return customCoverImage;
+  return resolved?.source === customCoverImage ? resolved.url : null;
 }

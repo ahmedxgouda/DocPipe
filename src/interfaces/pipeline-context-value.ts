@@ -79,11 +79,7 @@ export interface PipelineContextValue {
   removeItem: (id: string) => void;
   clearItems: () => void;
   excludeItem: (id: string) => void;
-  updateCardText: (
-    id: string,
-    field: "frontText" | "backText",
-    value: string
-  ) => void;
+  updateCardText: (id: string, field: "frontText" | "backText", value: string) => void;
   focusItemById: (id: string) => void;
   transformItem: (id: string, op: ImageTransformOp) => Promise<void>;
   transformSelected: (op: ImageTransformOp) => Promise<void>;
@@ -92,9 +88,7 @@ export interface PipelineContextValue {
   isDraggingOver: boolean;
   setIsDraggingOver: (dragging: boolean) => void;
   handleBrowserFileDrop: (fileList: FileList) => Promise<void>;
-  triggerFileBrowser: (
-    kind: "markdown" | "pdf" | "images" | "any"
-  ) => Promise<void>;
+  triggerFileBrowser: (kind: "markdown" | "pdf" | "images" | "any") => Promise<void>;
   loadSampleMarkdown: (lang: "ar" | "en") => void;
   browseImagesDir: () => Promise<void>;
   browseCoverImage: () => Promise<void>;

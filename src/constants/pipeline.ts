@@ -4,12 +4,7 @@ import type { UserPreferences } from "@/interfaces/user-preferences";
 import type { PipelinePreset } from "@/types/pipeline-preset";
 import type { PipelineStage } from "@/types/pipeline-stage";
 
-export const PIPELINE_STAGES: PipelineStage[] = [
-  "markdown",
-  "pdf",
-  "images",
-  "anki",
-];
+export const PIPELINE_STAGES: PipelineStage[] = ["markdown", "pdf", "images", "anki"];
 
 export const PRESET_DEFINITIONS: Record<PipelinePreset, PresetDefinition> = {
   "full-flow": {

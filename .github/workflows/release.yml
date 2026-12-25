@@ -17,19 +17,19 @@ jobs:
           - label: macOS Apple Silicon
             platform: macos-latest
             rust_target: aarch64-apple-darwin
-            args: '--target aarch64-apple-darwin'
+            args: "--target aarch64-apple-darwin"
           - label: macOS Intel
             platform: macos-latest
             rust_target: x86_64-apple-darwin
-            args: '--target x86_64-apple-darwin'
+            args: "--target x86_64-apple-darwin"
           - label: Linux x64
             platform: ubuntu-22.04
             rust_target: x86_64-unknown-linux-gnu
-            args: ''
+            args: ""
           - label: Windows x64
             platform: windows-latest
             rust_target: x86_64-pc-windows-msvc
-            args: ''
+            args: ""
 
     runs-on: ${{ matrix.platform }}
     steps:
@@ -58,7 +58,7 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-          cache: 'pnpm'
+          cache: "pnpm"
 
       - name: Setup Rust toolchain
         uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
@@ -68,7 +68,7 @@ jobs:
       - name: Cache Rust dependencies
         uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          workspaces: './src-tauri -> target'
+          workspaces: "./src-tauri -> target"
           key: ${{ matrix.rust_target }}
 
       - name: Install frontend dependencies

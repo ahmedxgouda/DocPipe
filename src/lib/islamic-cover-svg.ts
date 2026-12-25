@@ -22,13 +22,7 @@ function star8Points(cx: number, cy: number, rOut: number, rIn: number): string 
   return pts.join(" ");
 }
 
-function rubElHizbMarkup(
-  cx: number,
-  cy: number,
-  r: number,
-  stroke: string,
-  sw: number
-): string {
+function rubElHizbMarkup(cx: number, cy: number, r: number, stroke: string, sw: number): string {
   const half = r * 0.7071;
   return (
     `<rect x="${(cx - half).toFixed(2)}" y="${(cy - half).toFixed(2)}" width="${(half * 2).toFixed(2)}" height="${(half * 2).toFixed(2)}" fill="none" stroke="${stroke}" stroke-width="${sw.toFixed(2)}"/>` +

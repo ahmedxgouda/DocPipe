@@ -18,8 +18,7 @@ function loadSavedPanelSizes(): PanelLayoutSizes {
     const parsed = JSON.parse(raw) as Partial<PanelLayoutSizes>;
     return {
       leftSidebarWidth:
-        typeof parsed.leftSidebarWidth === "number" &&
-        Number.isFinite(parsed.leftSidebarWidth)
+        typeof parsed.leftSidebarWidth === "number" && Number.isFinite(parsed.leftSidebarWidth)
           ? clamp(
               parsed.leftSidebarWidth,
               PANEL_SIZE_BOUNDS.leftSidebar.min,
@@ -27,8 +26,7 @@ function loadSavedPanelSizes(): PanelLayoutSizes {
             )
           : DEFAULT_PANEL_SIZES.leftSidebarWidth,
       rightRailWidth:
-        typeof parsed.rightRailWidth === "number" &&
-        Number.isFinite(parsed.rightRailWidth)
+        typeof parsed.rightRailWidth === "number" && Number.isFinite(parsed.rightRailWidth)
           ? clamp(
               parsed.rightRailWidth,
               PANEL_SIZE_BOUNDS.rightRail.min,
@@ -36,8 +34,7 @@ function loadSavedPanelSizes(): PanelLayoutSizes {
             )
           : DEFAULT_PANEL_SIZES.rightRailWidth,
       markdownSplitRatio:
-        typeof parsed.markdownSplitRatio === "number" &&
-        Number.isFinite(parsed.markdownSplitRatio)
+        typeof parsed.markdownSplitRatio === "number" && Number.isFinite(parsed.markdownSplitRatio)
           ? clamp(
               parsed.markdownSplitRatio,
               PANEL_SIZE_BOUNDS.markdownSplit.min,
@@ -51,16 +48,12 @@ function loadSavedPanelSizes(): PanelLayoutSizes {
 }
 
 export function usePanelLayout() {
-  const [panelSizes, setPanelSizes] =
-    useState<PanelLayoutSizes>(loadSavedPanelSizes);
+  const [panelSizes, setPanelSizes] = useState<PanelLayoutSizes>(loadSavedPanelSizes);
   const [isResizingPanel, setIsResizingPanel] = useState(false);
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(
-        PANEL_LAYOUT_STORAGE_KEY,
-        JSON.stringify(panelSizes)
-      );
+      window.localStorage.setItem(PANEL_LAYOUT_STORAGE_KEY, JSON.stringify(panelSizes));
     } catch {
       // Ignore storage quota or private-mode errors
     }
@@ -78,11 +71,7 @@ export function usePanelLayout() {
     setPanelSizes((prev) => ({
       ...prev,
       leftSidebarWidth: Math.round(
-        clamp(
-          width,
-          PANEL_SIZE_BOUNDS.leftSidebar.min,
-          PANEL_SIZE_BOUNDS.leftSidebar.max
-        )
+        clamp(width, PANEL_SIZE_BOUNDS.leftSidebar.min, PANEL_SIZE_BOUNDS.leftSidebar.max)
       ),
     }));
   }, []);
@@ -98,11 +87,7 @@ export function usePanelLayout() {
     setPanelSizes((prev) => ({
       ...prev,
       rightRailWidth: Math.round(
-        clamp(
-          width,
-          PANEL_SIZE_BOUNDS.rightRail.min,
-          PANEL_SIZE_BOUNDS.rightRail.max
-        )
+        clamp(width, PANEL_SIZE_BOUNDS.rightRail.min, PANEL_SIZE_BOUNDS.rightRail.max)
       ),
     }));
   }, []);

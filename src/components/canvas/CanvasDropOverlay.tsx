@@ -3,10 +3,7 @@ import { Upload } from "lucide-react";
 import type { CanvasDropOverlayProps } from "@/interfaces/props/canvas-drop-overlay-props";
 import { TRANSLATIONS } from "@/lib/i18n";
 
-export const CanvasDropOverlay: React.FC<CanvasDropOverlayProps> = ({
-  visible,
-  uiLocale,
-}) => {
+export const CanvasDropOverlay: React.FC<CanvasDropOverlayProps> = ({ visible, uiLocale }) => {
   if (!visible) return null;
 
   const t = TRANSLATIONS[uiLocale];
@@ -16,12 +13,8 @@ export const CanvasDropOverlay: React.FC<CanvasDropOverlayProps> = ({
       <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/15 text-primary shadow-lg shadow-primary/20">
         <Upload className="h-7 w-7" />
       </div>
-      <p className="text-base font-semibold text-foreground">
-        {t.dropAutoDetect}
-      </p>
-      <p className="mt-1 font-mono text-xs text-muted-foreground">
-        {t.dropHint}
-      </p>
+      <p className="text-base font-semibold text-foreground">{t.dropAutoDetect}</p>
+      <p className="mt-1 font-mono text-xs text-muted-foreground">{t.dropHint}</p>
     </div>
   );
 };

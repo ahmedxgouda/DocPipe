@@ -105,8 +105,7 @@ export function useAppUpdater() {
             releaseName: tagInfo?.releaseName ?? `DocPipe ${tag}`,
             releaseNotes: tauriUpdate.body || tagInfo?.releaseNotes || null,
             publishedAt: tauriUpdate.date || tagInfo?.publishedAt || null,
-            releaseUrl:
-              tagInfo?.releaseUrl || `${GITHUB_RELEASES_BASE}/tag/${tag}`,
+            releaseUrl: tagInfo?.releaseUrl || `${GITHUB_RELEASES_BASE}/tag/${tag}`,
             canAutoInstall: true,
             downloadPercent: 0,
             downloadedBytes: 0,
@@ -208,9 +207,7 @@ export function useAppUpdater() {
         } else if (event.event === "Progress") {
           downloaded += event.data.chunkLength;
           const pct =
-            total && total > 0
-              ? Math.min(99, Math.round((downloaded / total) * 100))
-              : 50;
+            total && total > 0 ? Math.min(99, Math.round((downloaded / total) * 100)) : 50;
           setUpdateState((prev) => ({
             ...prev,
             status: "downloading",

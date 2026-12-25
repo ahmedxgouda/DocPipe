@@ -15,9 +15,7 @@ export function usePipelineExecution(uiLocale: UiLocale) {
   const runSeqRef = useRef(0);
   const [progress, setProgress] = useState<StageProgressEvent | null>(null);
   const [pendingSkeletonCount, setPendingSkeletonCount] = useState<number>(0);
-  const [completedStages, setCompletedStages] = useState<Set<PipelineStage>>(
-    new Set()
-  );
+  const [completedStages, setCompletedStages] = useState<Set<PipelineStage>>(new Set());
   const [statusBanner, setStatusBanner] = useState<StatusBanner | null>(null);
 
   const notify = useCallback((kind: StatusBanner["kind"], text: string) => {

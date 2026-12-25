@@ -3,11 +3,7 @@ import type { CanvasItem } from "@/interfaces/canvas-item";
 import type { UseCanvasItemsDeps } from "@/interfaces/hooks/use-canvas-items-deps";
 import type { PipelineCallControl } from "@/interfaces/pipeline-call-control";
 import { transformDataUrlLocally } from "@/lib/canvas-items";
-import {
-  isPipelineCancelledError,
-  PipelineCancelledError,
-  transformImage,
-} from "@/lib/tauri-api";
+import { isPipelineCancelledError, PipelineCancelledError, transformImage } from "@/lib/tauri-api";
 import { isTauriRuntime } from "@/lib/utils";
 import type { ImageTransformOp } from "@/types/image-transform-op";
 
@@ -23,15 +19,10 @@ export function useCanvasItems({
   const [items, setItems] = useState<CanvasItem[]>([]);
   const [focusedIndex, setFocusedIndex] = useState<number>(0);
 
-  const selectedCardCount = useMemo(
-    () => items.filter((i) => i.selected).length,
-    [items]
-  );
+  const selectedCardCount = useMemo(() => items.filter((i) => i.selected).length, [items]);
 
   const toggleSelect = useCallback((id: string) => {
-    setItems((prev) =>
-      prev.map((it) => (it.id === id ? { ...it, selected: !it.selected } : it))
-    );
+    setItems((prev) => prev.map((it) => (it.id === id ? { ...it, selected: !it.selected } : it)));
   }, []);
 
   const selectAll = useCallback((selected: boolean) => {
@@ -47,16 +38,12 @@ export function useCanvasItems({
   }, []);
 
   const excludeItem = useCallback((id: string) => {
-    setItems((prev) =>
-      prev.map((it) => (it.id === id ? { ...it, selected: false } : it))
-    );
+    setItems((prev) => prev.map((it) => (it.id === id ? { ...it, selected: false } : it)));
   }, []);
 
   const updateCardText = useCallback(
     (id: string, field: "frontText" | "backText", value: string) => {
-      setItems((prev) =>
-        prev.map((it) => (it.id === id ? { ...it, [field]: value } : it))
-      );
+      setItems((prev) => prev.map((it) => (it.id === id ? { ...it, [field]: value } : it)));
     },
     []
   );
@@ -70,19 +57,13 @@ export function useCanvasItems({
   );
 
   const transformItem = useCallback(
-    async (
-      id: string,
-      op: ImageTransformOp,
-      control?: PipelineCallControl
-    ) => {
+    async (id: string, op: ImageTransformOp, control?: PipelineCallControl) => {
       const target = items.find((i) => i.id === id);
       if (!target) return;
       if (control?.signal?.aborted) {
         throw new PipelineCancelledError();
       }
-      setItems((prev) =>
-        prev.map((it) => (it.id === id ? { ...it, transforming: true } : it))
-      );
+      setItems((prev) => prev.map((it) => (it.id === id ? { ...it, transforming: true } : it)));
 
       try {
         if (isTauriRuntime()) {
@@ -105,10 +86,7 @@ export function useCanvasItems({
             )
           );
         } else {
-          const local = await transformDataUrlLocally(
-            target.thumbnailDataUrl,
-            op
-          );
+          const local = await transformDataUrlLocally(target.thumbnailDataUrl, op);
           if (control?.signal?.aborted) {
             throw new PipelineCancelledError();
           }
@@ -134,9 +112,7 @@ export function useCanvasItems({
           );
         }
       } catch (err) {
-        setItems((prev) =>
-          prev.map((it) => (it.id === id ? { ...it, transforming: false } : it))
-        );
+        setItems((prev) => prev.map((it) => (it.id === id ? { ...it, transforming: false } : it)));
         if (isPipelineCancelledError(err) || control?.signal?.aborted) {
           throw new PipelineCancelledError();
         }

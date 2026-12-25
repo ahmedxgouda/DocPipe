@@ -9,14 +9,12 @@ export function useMarkdownLayout(
   markdownText: string,
   markdownOpts: MarkdownOptions
 ) {
-  const [layoutMetrics, setLayoutMetrics] =
-    useState<MarkdownLayoutMetrics | null>(null);
+  const [layoutMetrics, setLayoutMetrics] = useState<MarkdownLayoutMetrics | null>(null);
   const layoutReqIdRef = useRef(0);
 
   // Measure exact PDF page count and TOC entry page numbers via Typst layout engine (debounced)
   useEffect(() => {
     if (!enabled || !markdownText.trim()) {
-      setLayoutMetrics(null);
       return;
     }
 
@@ -36,6 +34,8 @@ export function useMarkdownLayout(
     return () => clearTimeout(timer);
   }, [enabled, markdownOpts, markdownText]);
 
+  const activeLayoutMetrics = enabled && markdownText.trim() ? layoutMetrics : null;
+
   const fallbackLayoutMetrics = useMemo(
     () => estimateMarkdownLayout(markdownText, markdownOpts),
     [markdownOpts, markdownText]
@@ -43,12 +43,12 @@ export function useMarkdownLayout(
 
   const estimatedMdPages = useMemo(() => {
     if (!markdownText.trim()) return 0;
-    return layoutMetrics?.pageCount ?? fallbackLayoutMetrics.pageCount;
-  }, [fallbackLayoutMetrics.pageCount, layoutMetrics?.pageCount, markdownText]);
+    return activeLayoutMetrics?.pageCount ?? fallbackLayoutMetrics.pageCount;
+  }, [activeLayoutMetrics?.pageCount, fallbackLayoutMetrics.pageCount, markdownText]);
 
   return {
-    layoutMetrics,
+    layoutMetrics: activeLayoutMetrics,
     estimatedMdPages,
-    tocPages: layoutMetrics?.tocPages,
+    tocPages: activeLayoutMetrics?.tocPages,
   };
 }

@@ -17,11 +17,7 @@ import {
 } from "lucide-react";
 import docpipeIcon from "../../docpipe-icon.svg";
 import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { PIPELINE_STAGES, PRESET_DEFINITIONS } from "@/constants/pipeline";
 import type { HeaderPipelineBarProps } from "@/interfaces/props/header-pipeline-bar-props";
 import { TRANSLATIONS } from "@/lib/i18n";
@@ -29,22 +25,14 @@ import { cn } from "@/lib/utils";
 import type { PipelinePreset } from "@/types/pipeline-preset";
 import type { PipelineStage } from "@/types/pipeline-stage";
 
-const STAGE_ICONS: Record<
-  PipelineStage,
-  React.ComponentType<{ className?: string }>
-> = {
+const STAGE_ICONS: Record<PipelineStage, React.ComponentType<{ className?: string }>> = {
   markdown: FileCode2,
   pdf: FileText,
   images: ImageIcon,
   anki: Layers,
 };
 
-const PRESET_ORDER: PipelinePreset[] = [
-  "full-flow",
-  "pdf-to-anki",
-  "images-to-anki",
-  "md-to-pdf",
-];
+const PRESET_ORDER: PipelinePreset[] = ["full-flow", "pdf-to-anki", "images-to-anki", "md-to-pdf"];
 
 export const HeaderPipelineBar: React.FC<HeaderPipelineBarProps> = ({
   preset,
@@ -93,13 +81,9 @@ export const HeaderPipelineBar: React.FC<HeaderPipelineBarProps> = ({
           />
           <div className="leading-tight">
             <div className="flex items-center gap-1.5">
-              <span className="text-sm font-semibold tracking-tight text-foreground">
-                DocPipe
-              </span>
+              <span className="text-sm font-semibold tracking-tight text-foreground">DocPipe</span>
             </div>
-            <p className="text-[11px] text-muted-foreground">
-              {t.brandSubtitle}
-            </p>
+            <p className="text-[11px] text-muted-foreground">{t.brandSubtitle}</p>
           </div>
         </div>
 
@@ -117,18 +101,13 @@ export const HeaderPipelineBar: React.FC<HeaderPipelineBarProps> = ({
               const Icon = STAGE_ICONS[stage];
               const isActive = activeStages.has(stage);
               const isStageRunning =
-                isRunning &&
-                progress?.stage === stage &&
-                progress.status === "running";
+                isRunning && progress?.stage === stage && progress.status === "running";
               const isStageDone =
                 completedStages.has(stage) ||
-                (isRunning &&
-                  progress?.stage === stage &&
-                  progress.status === "completed");
+                (isRunning && progress?.stage === stage && progress.status === "completed");
 
               const nextStage = PIPELINE_STAGES[idx + 1];
-              const connectorActive =
-                isActive && nextStage && activeStages.has(nextStage);
+              const connectorActive = isActive && nextStage && activeStages.has(nextStage);
 
               return (
                 <React.Fragment key={stage}>
@@ -171,9 +150,7 @@ export const HeaderPipelineBar: React.FC<HeaderPipelineBarProps> = ({
                     <ConnectorArrow
                       className={cn(
                         "h-3.5 w-3.5 shrink-0 transition-all duration-150",
-                        connectorActive
-                          ? "text-primary/80"
-                          : "text-muted-foreground/30"
+                        connectorActive ? "text-primary/80" : "text-muted-foreground/30"
                       )}
                     />
                   )}
@@ -199,8 +176,7 @@ export const HeaderPipelineBar: React.FC<HeaderPipelineBarProps> = ({
         <div className="flex items-center gap-1.5 shrink-0">
           <Tooltip>
             <TooltipTrigger asChild>
-              {updateState.status === "available" ||
-              updateState.status === "installed" ? (
+              {updateState.status === "available" || updateState.status === "installed" ? (
                 <Button
                   variant="outline"
                   size="sm"
@@ -247,9 +223,7 @@ export const HeaderPipelineBar: React.FC<HeaderPipelineBarProps> = ({
                 className="gap-1.5 px-2.5 font-medium"
               >
                 <Languages className="h-3.5 w-3.5 text-primary" />
-                <span className="text-xs">
-                  {uiLocale === "ar" ? "EN" : "عربي"}
-                </span>
+                <span className="text-xs">{uiLocale === "ar" ? "EN" : "عربي"}</span>
               </Button>
             </TooltipTrigger>
             <TooltipContent>
@@ -294,9 +268,7 @@ export const HeaderPipelineBar: React.FC<HeaderPipelineBarProps> = ({
                 )}
               </Button>
             </TooltipTrigger>
-            <TooltipContent>
-              {themeMode === "dark" ? t.light : t.dark}
-            </TooltipContent>
+            <TooltipContent>{themeMode === "dark" ? t.light : t.dark}</TooltipContent>
           </Tooltip>
         </div>
       </div>
@@ -327,9 +299,7 @@ export const HeaderPipelineBar: React.FC<HeaderPipelineBarProps> = ({
                 <span
                   className={cn(
                     "hidden lg:inline font-mono text-[10px]",
-                    selected
-                      ? "text-primary-foreground/80"
-                      : "text-muted-foreground/75"
+                    selected ? "text-primary-foreground/80" : "text-muted-foreground/75"
                   )}
                 >
                   {def.shortLabel}

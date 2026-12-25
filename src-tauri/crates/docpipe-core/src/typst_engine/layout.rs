@@ -14,7 +14,7 @@ pub(super) fn detect_front_matter_pages(
     toc_entry_count: usize,
     page_count: u32,
 ) -> u32 {
-    if !opts.include_cover && !(opts.include_toc && toc_entry_count > 0) {
+    if !(opts.include_cover || opts.include_toc && toc_entry_count > 0) {
         return 0;
     }
 
@@ -29,8 +29,7 @@ pub(super) fn detect_front_matter_pages(
                 .min(page_count.saturating_sub(1))
         })
         .unwrap_or_else(|| {
-            ((opts.include_cover as u32)
-                + ((opts.include_toc && toc_entry_count > 0) as u32))
+            ((opts.include_cover as u32) + ((opts.include_toc && toc_entry_count > 0) as u32))
                 .min(page_count.saturating_sub(1))
         })
 }

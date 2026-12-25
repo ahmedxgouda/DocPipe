@@ -46,10 +46,7 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
   const activeStages = new Set(PRESET_DEFINITIONS[preset].stages);
   const [lightboxId, setLightboxId] = useState<string | null>(null);
 
-  const selectedCount = useMemo(
-    () => items.filter((it) => it.selected).length,
-    [items]
-  );
+  const selectedCount = useMemo(() => items.filter((it) => it.selected).length, [items]);
 
   const tocHeadingCount = useMemo(() => {
     const matches = markdownText.match(/^#{2,6}\s+.+$/gm);
@@ -62,8 +59,7 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
   );
 
   const showSplitView =
-    preset === "md-to-pdf" ||
-    (preset === "full-flow" && centerView === "split");
+    preset === "md-to-pdf" || (preset === "full-flow" && centerView === "split");
 
   const hasContent =
     (activeStages.has("markdown") && markdownText.trim().length > 0) ||

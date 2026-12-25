@@ -20,9 +20,7 @@ pub(crate) use obsidian::{
 };
 
 use crate::cancel::CancelToken;
-use crate::types::{
-    MarkdownOptions, MarkdownPdfResult, PipelineStage, Result, StageProgressEvent,
-};
+use crate::types::{MarkdownOptions, MarkdownPdfResult, PipelineStage, Result, StageProgressEvent};
 use crate::typst_engine::render_markdown_to_pdf_typst_with_cancel;
 use std::path::Path;
 

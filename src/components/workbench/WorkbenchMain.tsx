@@ -31,29 +31,22 @@ export const WorkbenchMain: React.FC = () => {
     };
   }, []);
 
-  const beginSidebarResize = (
-    edge: "left" | "right",
-    e: React.PointerEvent<HTMLDivElement>
-  ) => {
+  const beginSidebarResize = (edge: "left" | "right", e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
     e.preventDefault();
     cleanupRef.current?.();
 
     const startX = e.clientX;
-    const startWidth =
-      edge === "left" ? panelSizes.leftSidebarWidth : panelSizes.rightRailWidth;
+    const startWidth = edge === "left" ? panelSizes.leftSidebarWidth : panelSizes.rightRailWidth;
     const otherWidth =
       edge === "left"
         ? showRightRail
           ? panelSizes.rightRailWidth
           : 0
         : panelSizes.leftSidebarWidth;
-    const containerWidth =
-      containerRef.current?.getBoundingClientRect().width ?? window.innerWidth;
+    const containerWidth = containerRef.current?.getBoundingClientRect().width ?? window.innerWidth;
     const availableMax = Math.max(
-      edge === "left"
-        ? PANEL_SIZE_BOUNDS.leftSidebar.min
-        : PANEL_SIZE_BOUNDS.rightRail.min,
+      edge === "left" ? PANEL_SIZE_BOUNDS.leftSidebar.min : PANEL_SIZE_BOUNDS.rightRail.min,
       containerWidth - otherWidth - PANEL_SIZE_BOUNDS.centerCanvasMinWidth
     );
     const dirSign = uiLocale === "ar" ? -1 : 1;
@@ -64,16 +57,10 @@ export const WorkbenchMain: React.FC = () => {
     const onPointerMove = (moveEvent: PointerEvent) => {
       const deltaX = moveEvent.clientX - startX;
       if (edge === "left") {
-        const target = Math.min(
-          availableMax,
-          startWidth + deltaX * dirSign
-        );
+        const target = Math.min(availableMax, startWidth + deltaX * dirSign);
         setLeftSidebarWidth(target);
       } else {
-        const target = Math.min(
-          availableMax,
-          startWidth - deltaX * dirSign
-        );
+        const target = Math.min(availableMax, startWidth - deltaX * dirSign);
         setRightRailWidth(target);
       }
     };
@@ -105,9 +92,7 @@ export const WorkbenchMain: React.FC = () => {
         isActive={activeEdge === "left"}
         onResizeStart={(e) => beginSidebarResize("left", e)}
         onReset={resetLeftSidebarWidth}
-        onStep={(delta) =>
-          setLeftSidebarWidth(panelSizes.leftSidebarWidth + delta * 16 * dirSign)
-        }
+        onStep={(delta) => setLeftSidebarWidth(panelSizes.leftSidebarWidth + delta * 16 * dirSign)}
       />
       <WorkbenchCanvas />
       {showRightRail && (
@@ -119,9 +104,7 @@ export const WorkbenchMain: React.FC = () => {
             isActive={activeEdge === "right"}
             onResizeStart={(e) => beginSidebarResize("right", e)}
             onReset={resetRightRailWidth}
-            onStep={(delta) =>
-              setRightRailWidth(panelSizes.rightRailWidth - delta * 16 * dirSign)
-            }
+            onStep={(delta) => setRightRailWidth(panelSizes.rightRailWidth - delta * 16 * dirSign)}
           />
           <WorkbenchCardQueue />
         </>

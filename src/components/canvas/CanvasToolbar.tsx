@@ -1,12 +1,5 @@
 import React from "react";
-import {
-  ArrowLeft,
-  ArrowRight,
-  CheckCircle2,
-  Columns2,
-  FileCode2,
-  Grid2x2,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Columns2, FileCode2, Grid2x2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { CanvasToolbarProps } from "@/interfaces/props/canvas-toolbar-props";

@@ -12,9 +12,5 @@ export interface RightCardQueueProps {
   focusedIndex: number;
   onFocusItem: (id: string) => void;
   onExcludeItem: (id: string) => void;
-  onUpdateCardText: (
-    id: string,
-    field: "frontText" | "backText",
-    value: string
-  ) => void;
+  onUpdateCardText: (id: string, field: "frontText" | "backText", value: string) => void;
 }

@@ -68,12 +68,7 @@ export function getAssetImageUrl(
   fallbackDataUrl: string,
   cacheKey?: string | number
 ): string {
-  if (
-    !isTauriRuntime() ||
-    !path ||
-    path.startsWith("data:") ||
-    path.startsWith("blob:")
-  ) {
+  if (!isTauriRuntime() || !path || path.startsWith("data:") || path.startsWith("blob:")) {
     return fallbackDataUrl;
   }
   try {
@@ -144,14 +139,10 @@ export async function subscribePipelineEvents(
 
   const unlisteners: UnlistenFn[] = [];
   unlisteners.push(
-    await listen<StageProgressEvent>("pipeline://stage-progress", (e) =>
-      onProgress(e.payload)
-    )
+    await listen<StageProgressEvent>("pipeline://stage-progress", (e) => onProgress(e.payload))
   );
   unlisteners.push(
-    await listen<ImageReadyEvent>("pipeline://image-ready", (e) =>
-      onImageReady(e.payload)
-    )
+    await listen<ImageReadyEvent>("pipeline://image-ready", (e) => onImageReady(e.payload))
   );
   if (onFileDrop) {
     unlisteners.push(
@@ -235,13 +226,9 @@ export async function pickSavePathDialog(
   return selected || null;
 }
 
-export async function pickDirectoryDialog(
-  title?: string
-): Promise<string | null> {
+export async function pickDirectoryDialog(title?: string): Promise<string | null> {
   if (!isTauriRuntime()) {
-    const manual = window.prompt(
-      title || "Enter path to the images directory:"
-    );
+    const manual = window.prompt(title || "Enter path to the images directory:");
     return manual?.trim() || null;
   }
   const selected = await open({
@@ -250,7 +237,7 @@ export async function pickDirectoryDialog(
     title: title || "Select Images Directory",
   });
   if (!selected) return null;
-  return Array.isArray(selected) ? selected[0] ?? null : selected;
+  return Array.isArray(selected) ? (selected[0] ?? null) : selected;
 }
 
 export async function checkMissingMarkdownImages(
@@ -339,10 +326,7 @@ export async function getAnkiMetadata(url?: string): Promise<AnkiMetadata> {
   };
 }
 
-export async function createAnkiDeck(
-  deckName: string,
-  url?: string
-): Promise<number> {
+export async function createAnkiDeck(deckName: string, url?: string): Promise<number> {
   if (isTauriRuntime()) {
     return invoke<number>("create_anki_deck", { deckName, url });
   }
@@ -591,12 +575,9 @@ export async function checkLatestReleaseTag(): Promise<AppReleaseInfo> {
     return invoke<AppReleaseInfo>("check_latest_release_tag");
   }
   const currentVersion = await getAppVersion();
-  const resp = await fetch(
-    "https://api.github.com/repos/ahmedxgouda/DocPipe/releases/latest",
-    {
-      headers: { Accept: "application/vnd.github+json" },
-    }
-  );
+  const resp = await fetch("https://api.github.com/repos/ahmedxgouda/DocPipe/releases/latest", {
+    headers: { Accept: "application/vnd.github+json" },
+  });
   if (!resp.ok) {
     throw new Error(`GitHub API returned HTTP ${resp.status}`);
   }
@@ -653,9 +634,7 @@ export async function loadUserPreferences(): Promise<UserPreferences> {
   return DEFAULT_PREFERENCES;
 }
 
-export async function saveUserPreferences(
-  prefs: UserPreferences
-): Promise<void> {
+export async function saveUserPreferences(prefs: UserPreferences): Promise<void> {
   if (isTauriRuntime()) {
     try {
       await invoke("save_user_preferences", { prefs });

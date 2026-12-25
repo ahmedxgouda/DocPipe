@@ -24,11 +24,7 @@ export const WorkbenchDialogs: React.FC = () => {
 
   return (
     <>
-      <ShortcutsDialog
-        open={shortcutsOpen}
-        uiLocale={uiLocale}
-        onOpenChange={setShortcutsOpen}
-      />
+      <ShortcutsDialog open={shortcutsOpen} uiLocale={uiLocale} onOpenChange={setShortcutsOpen} />
 
       <MissingImagesDialog
         open={missingDialogOpen}

@@ -85,18 +85,20 @@ Document styling lives in three places — keep all three consistent when modify
 Run Cargo commands **sequentially** (`src-tauri` and `docpipe-core` share `src-tauri/target`):
 
 ```bash
-# 1. Pure-Rust core unit tests
-cargo test --manifest-path src-tauri/crates/docpipe-core/Cargo.toml
+# 1. Rust formatting, clippy lints, and full workspace tests
+cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
+cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets -- -D warnings
+cargo test --manifest-path src-tauri/Cargo.toml --workspace
 
-# 2. Full Tauri Rust compile check
-cargo check --manifest-path src-tauri/Cargo.toml
-
-# 3. Frontend typecheck & production bundle
+# 2. Frontend formatting, ESLint, typecheck, Jest tests, and production bundle
+pnpm format:check
+pnpm lint
+pnpm test
 pnpm build
 ```
 
 ### Pull Request Checklist
-- [ ] All Rust tests (`cargo test`), Tauri check (`cargo check`), and frontend build (`pnpm build`) pass with zero errors.
+- [ ] All Rust checks/tests (`cargo fmt --check`, `cargo clippy`, `cargo test`) and frontend checks/tests (`pnpm format:check`, `pnpm lint`, `pnpm test`, `pnpm build`) pass with zero errors.
 - [ ] New or changed behavior includes unit tests where applicable.
 - [ ] UI changes work cleanly in both **English (LTR)** and **Arabic (RTL)** as well as **Dark** and **Light** modes.
 - [ ] `README.md` is updated if you added, changed, or removed user-facing features, themes, or workflows.

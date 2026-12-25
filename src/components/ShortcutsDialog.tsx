@@ -48,10 +48,7 @@ export const ShortcutsDialog: React.FC<ShortcutsDialogProps> = ({
 
         <div className="divide-y divide-border/80 rounded-xl border border-border bg-background/60">
           {shortcuts.map((item) => (
-            <div
-              key={item.desc}
-              className="flex items-center justify-between gap-4 px-3.5 py-2.5"
-            >
+            <div key={item.desc} className="flex items-center justify-between gap-4 px-3.5 py-2.5">
               <span className="text-xs text-foreground">{item.desc}</span>
               <div className="flex items-center gap-1 shrink-0" dir="ltr">
                 {item.keys.map((k) => (

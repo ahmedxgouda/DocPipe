@@ -115,10 +115,7 @@ pub(super) fn build_models_json(
         .collect();
 
     let qfmt = format!("{{{{{}}}}}", field_names[0]);
-    let afmt = format!(
-        "{{{{FrontSide}}}}<hr id=answer>{{{{{}}}}}",
-        field_names[1]
-    );
+    let afmt = format!("{{{{FrontSide}}}}<hr id=answer>{{{{{}}}}}", field_names[1]);
 
     json!({
         model_id.to_string(): {

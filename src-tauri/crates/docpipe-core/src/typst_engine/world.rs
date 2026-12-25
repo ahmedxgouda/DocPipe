@@ -93,9 +93,7 @@ impl World for DocPipeWorld {
         if id == self.main_id {
             Ok(self.source.clone())
         } else {
-            Err(FileError::NotFound(
-                id.vpath().get_without_slash().into(),
-            ))
+            Err(FileError::NotFound(id.vpath().get_without_slash().into()))
         }
     }
 
@@ -105,9 +103,7 @@ impl World for DocPipeWorld {
         } else if let Some(b) = self.files.get(&id) {
             Ok(b.clone())
         } else {
-            Err(FileError::NotFound(
-                id.vpath().get_without_slash().into(),
-            ))
+            Err(FileError::NotFound(id.vpath().get_without_slash().into()))
         }
     }
 
