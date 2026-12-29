@@ -37,7 +37,7 @@ Choose a preset or simply drop a `.md`, `.pdf`, or image file (`.png`, `.jpg`, `
 
 ### Anki Integration & Workflow Control
 - **Live Sync or Offline Export:** Push directly to Anki via AnkiConnect v6 (`http://127.0.0.1:8765`) with SHA-1 media deduplication, or export standalone `.apkg` deck packages offline (`rusqlite` + `zip`).
-- **Instant Cancellation:** Stop any running stage — PDF compilation, page rasterization, image imports/batch transforms, AnkiConnect uploads, or `.apkg` packaging — at any time using the **Cancel** button or `Esc`, with automatic cleanup of partial files.
+- **Instant Cancellation:** Stop any running stage — PDF compilation, page rasterization, image imports/batch transforms, AnkiConnect uploads, or `.apkg` packaging — at any time using the **Cancel** button or `Esc`, with automatic cleanup of partial files. When exporting over an existing `.apkg`, the previous deck stays in place until the new archive is complete.
 - **Bilingual, Resizable & Theme-Aware UI:** Switch live between **English (LTR)** and **Arabic (عربي / RTL)** as well as **Dark** and **Light** modes, and drag the panel dividers to resize the Settings sidebar, Markdown editor, Live PDF preview, and Anki Card Queue (double-click any divider to reset; sizes persist automatically).
 - **Built-in Release Updater:** Checks GitHub Releases / tags for newer versions on startup or on demand from the header bar, and downloads, verifies, installs, and relaunches updates natively via **Tauri Updater** (`tauri-plugin-updater` + `tauri-plugin-process`).
 
