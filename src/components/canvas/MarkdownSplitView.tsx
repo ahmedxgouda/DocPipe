@@ -202,6 +202,7 @@ export const MarkdownSplitView: React.FC<MarkdownSplitViewProps> = ({
           <iframe
             key={previewLayoutKey}
             title="Markdown Live PDF Preview"
+            sandbox="allow-scripts"
             srcDoc={previewHtml}
             className={cn(
               "h-full w-full rounded-xl border border-border bg-panel shadow-inner",

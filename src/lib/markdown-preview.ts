@@ -647,6 +647,91 @@ function getCoverColorsForTheme(theme: PdfTheme): {
   };
 }
 
+const PREVIEW_NAVIGATION_SCRIPT = `(function () {
+  function slugify(value) {
+    return String(value || "")
+      .trim()
+      .toLowerCase()
+      .replace(/[^\\p{L}\\p{N}\\s-]/gu, "")
+      .replace(/\\s+/g, "-")
+      .replace(/-+/g, "-")
+      .replace(/^-|-$/g, "");
+  }
+
+  function findTarget(rawId) {
+    if (!rawId) return null;
+    var decoded = rawId;
+    try {
+      decoded = decodeURIComponent(rawId);
+    } catch (_err) {
+      decoded = rawId;
+    }
+    var direct = document.getElementById(decoded) || document.getElementById(rawId);
+    if (direct) return direct;
+
+    var wantSlug = slugify(decoded);
+    if (!wantSlug) return null;
+    var headings = document.querySelectorAll(
+      ".page-sheet h1, .page-sheet h2, .page-sheet h3, .page-sheet h4, .page-sheet h5, .page-sheet h6"
+    );
+    for (var i = 0; i < headings.length; i++) {
+      if (slugify(headings[i].textContent) === wantSlug) {
+        return headings[i];
+      }
+    }
+    return null;
+  }
+
+  function scrollToElement(target) {
+    if (!target || typeof target.scrollIntoView !== "function") return;
+    target.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function getEventElement(event) {
+    var target = event.target;
+    if (target instanceof Element) return target;
+    return target && target.parentElement ? target.parentElement : null;
+  }
+
+  document.addEventListener("click", function (event) {
+    var el = getEventElement(event);
+    if (!el) return;
+
+    var tocBtn = el.closest("[data-toc-target]");
+    if (tocBtn) {
+      event.preventDefault();
+      scrollToElement(findTarget(tocBtn.getAttribute("data-toc-target")));
+      return;
+    }
+
+    var anchor = el.closest("a[href]");
+    if (anchor) {
+      event.preventDefault();
+      var rawHref = (anchor.getAttribute("href") || "").trim();
+      if (rawHref === "#") {
+        if (typeof window.scrollTo === "function") {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+        return;
+      }
+      if (rawHref.charAt(0) === "#") {
+        scrollToElement(findTarget(rawHref.slice(1)));
+      }
+    }
+  });
+
+  document.addEventListener("auxclick", function (event) {
+    var el = getEventElement(event);
+    if (el && el.closest("a[href]")) {
+      event.preventDefault();
+    }
+  });
+
+  document.addEventListener("submit", function (event) {
+    event.preventDefault();
+  });
+})();`;
+
 export function buildPreviewHtml(
   markdown: string,
   opts: MarkdownOptions,
@@ -720,11 +805,13 @@ export function buildPreviewHtml(
               .map((e, idx) => {
                 const pageNum = exactTocPages?.[idx] ?? fallbackTocPages[idx] ?? 1;
                 return `<li class="toc-l${e.level}">
-                    <a href="#${e.id}" class="toc-row">
-                      <span class="toc-text">${escapeHtml(e.text)}</span>
-                      <span class="toc-dots"></span>
-                      <span class="toc-num">${pageNum}</span>
-                    </a>
+                    <button type="button" class="toc-btn" data-toc-target="${e.id}">
+                      <span class="toc-row">
+                        <span class="toc-text">${escapeHtml(e.text)}</span>
+                        <span class="toc-dots"></span>
+                        <span class="toc-num">${pageNum}</span>
+                      </span>
+                    </button>
                   </li>`;
               })
               .join("")}
@@ -767,12 +854,18 @@ export function buildPreviewHtml(
     .toc-title { font-family: ${isRtl ? '"Amiri", serif' : '"Inter", "Amiri", sans-serif'}; font-size: ${px(19.5)}; font-weight: 700; text-align: center; margin: 0 0 14px; padding-bottom: 8px; border-bottom: 2px solid; }
     .toc-list { list-style: none; margin: 0; padding: 0; }
     .toc-list li { margin: 6px 0; }
-    .toc-row { display: flex; align-items: baseline; gap: 8px; text-decoration: none; color: inherit; }
+    .toc-btn { appearance: none; display: block; width: 100%; margin: 0; padding: 2px 4px; border: 0; border-radius: 5px; background: transparent; font: inherit; color: inherit; text-align: start; cursor: pointer; transition: background-color 140ms ease; }
+    .toc-btn:hover { background: rgba(128, 128, 128, 0.12); }
+    .toc-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+    .toc-row { display: flex; align-items: baseline; gap: 8px; width: 100%; text-decoration: none; color: inherit; }
     .toc-dots { flex: 1; border-bottom: 1px dotted currentColor; opacity: 0.45; }
     .toc-num { font-family: "JetBrains Mono", monospace; font-size: ${px(11.5)}; font-weight: 600; }
     .toc-l2 { font-size: ${px(13.5)}; font-weight: 700; }
     .toc-l3 { font-size: ${px(12.5)}; padding-inline-start: 16px; }
     .toc-l4 { font-size: ${px(12)}; padding-inline-start: 30px; }
+    .toc-l5 { font-size: ${px(11.5)}; padding-inline-start: 42px; }
+    .toc-l6 { font-size: ${px(11)}; padding-inline-start: 52px; }
+    .page-sheet h1, .page-sheet h2, .page-sheet h3, .page-sheet h4, .page-sheet h5, .page-sheet h6 { scroll-margin-top: 16px; }
     .page-header { display: flex; justify-content: space-between; align-items: center; font-size: 11px; opacity: 0.72; padding-bottom: 10px; margin-bottom: 14px; border-bottom: 1px dashed currentColor; }
     .missing-image { display: block; text-align: center; font-size: 12px; padding: 8px 12px; border-radius: 6px; border: 1px dashed #c98080; color: #c96060; background: rgba(201,128,128,0.08); margin: 8px 0; }
     pre { display: block; clear: both; width: 100%; max-width: 100%; white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; margin: 14px 0; line-height: 1.5; direction: ltr; text-align: left; }
@@ -795,6 +888,7 @@ export function buildPreviewHtml(
       ${bodyHtml}
     </article>
   </div>
+  <script>${PREVIEW_NAVIGATION_SCRIPT}</script>
 </body>
 </html>`;
 }

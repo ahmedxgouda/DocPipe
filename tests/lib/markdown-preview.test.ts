@@ -121,4 +121,86 @@ describe("buildPreviewHtml", () => {
       expect(rendered).toContain(theme.isRtl ? 'dir="rtl"' : 'dir="ltr"');
     }
   });
+
+  it("renders TOC entries as non-navigating buttons and intercepts all preview link clicks in-place", () => {
+    const md = [
+      "# Main Title",
+      "",
+      "## Core Principles",
+      "",
+      "See [Direct Section](#sec-3), [By Slug](#core-principles), [Top](#), [Relative](./other.md), and [External](https://example.com).",
+      "",
+      "### Subheading Detail",
+      "",
+      "Body text.",
+    ].join("\n");
+
+    const html = buildPreviewHtml(
+      md,
+      makeOptions({ theme: "academic-clean", rtl: false, includeCover: true, includeToc: true })
+    );
+
+    // TOC must never use <a href="#..."> (which navigates about:srcdoc iframes to the host app URL in WebKitGTK)
+    expect(html).not.toMatch(/<a\s+href="#sec-\d+"\s+class="toc-row">/);
+    expect(html).toContain('data-toc-target="sec-2"');
+    expect(html).toContain('data-toc-target="sec-3"');
+
+    // Parse and execute the generated preview HTML in an isolated DOM document
+    const parser = new DOMParser();
+    const previewDoc = parser.parseFromString(html, "text/html");
+    const scriptEl = previewDoc.querySelector("script");
+    expect(scriptEl?.textContent).toBeTruthy();
+
+    const scrollToSpy = jest.fn();
+    const fakeWindow = { scrollTo: scrollToSpy };
+    const runPreviewScript = new Function("document", "window", "Element", scriptEl!.textContent!);
+    runPreviewScript(previewDoc, fakeWindow, window.Element);
+
+    const sec2Heading = previewDoc.getElementById("sec-2")!;
+    const sec3Heading = previewDoc.getElementById("sec-3")!;
+    const scrollSec2 = jest.fn();
+    const scrollSec3 = jest.fn();
+    sec2Heading.scrollIntoView = scrollSec2;
+    sec3Heading.scrollIntoView = scrollSec3;
+
+    // 1. Clicking a child span inside a TOC button scrolls smoothly to the target heading without navigation
+    const tocBtnText = previewDoc.querySelector('[data-toc-target="sec-3"] .toc-text')!;
+    const tocClick = new MouseEvent("click", { bubbles: true, cancelable: true });
+    tocBtnText.dispatchEvent(tocClick);
+    expect(tocClick.defaultPrevented).toBe(true);
+    expect(scrollSec3).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
+
+    // 2. Clicking a direct #sec-3 Markdown anchor prevents iframe navigation and scrolls in-place
+    const directAnchor = previewDoc.querySelector('a[href="#sec-3"]')!;
+    const directClick = new MouseEvent("click", { bubbles: true, cancelable: true });
+    directAnchor.dispatchEvent(directClick);
+    expect(directClick.defaultPrevented).toBe(true);
+    expect(scrollSec3).toHaveBeenCalledTimes(2);
+
+    // 3. Clicking a slugged #core-principles Markdown anchor prevents navigation and scrolls to matching heading
+    const slugAnchor = previewDoc.querySelector('a[href="#core-principles"]')!;
+    const slugClick = new MouseEvent("click", { bubbles: true, cancelable: true });
+    slugAnchor.dispatchEvent(slugClick);
+    expect(slugClick.defaultPrevented).toBe(true);
+    expect(scrollSec2).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
+
+    // 4. Clicking # scrolls to top without navigating
+    const topAnchor = previewDoc.querySelector('a[href="#"]')!;
+    const topClick = new MouseEvent("click", { bubbles: true, cancelable: true });
+    topAnchor.dispatchEvent(topClick);
+    expect(topClick.defaultPrevented).toBe(true);
+    expect(scrollToSpy).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
+
+    // 5. Clicking relative and external links cancels default navigation so preview is never replaced
+    for (const selector of ['a[href="./other.md"]', 'a[href="https://example.com"]']) {
+      const link = previewDoc.querySelector(selector)!;
+      const clickEv = new MouseEvent("click", { bubbles: true, cancelable: true });
+      link.dispatchEvent(clickEv);
+      expect(clickEv.defaultPrevented).toBe(true);
+
+      const auxEv = new MouseEvent("auxclick", { bubbles: true, cancelable: true, button: 1 });
+      link.dispatchEvent(auxEv);
+      expect(auxEv.defaultPrevented).toBe(true);
+    }
+  });
 });
