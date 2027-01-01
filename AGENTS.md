@@ -12,6 +12,7 @@ All core document processing is **100% pure Rust** inside `docpipe-core` with **
 
 ## Repository Layout
 
+- `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml` — Frontend manifest (pinning `"packageManager": "pnpm@10.33.3"` for Corepack, CI, and Dependabot), workspace-level pnpm `overrides`, and lockfile.
 - `index.html`, `vite.config.ts`, `src/index.css`, `tsconfig.json` — Vite + React + Tailwind CSS v4 (`@tailwindcss/vite`) configuration (`@/*` aliases `./src/*`).
 - `.prettierrc.json`, `.prettierignore`, `eslint.config.js`, `jest.config.mjs` — Prettier formatting, ESLint flat config (with TypeScript 6 side-by-side API for `typescript-eslint` while `tsc` runs TypeScript 7), and Jest + `@swc/jest` jsdom unit test configuration.
 - `tests/` — Frontend Jest unit tests (mirroring `src/lib/` and `src/constants/`).
