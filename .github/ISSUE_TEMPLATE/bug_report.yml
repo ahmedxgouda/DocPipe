@@ -1,0 +1,60 @@
+name: Bug report
+description: Report a reproducible problem in DocPipe.
+body:
+  - type: input
+    id: version
+    attributes:
+      label: DocPipe version
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and version
+      placeholder: macOS 15.4
+    validations:
+      required: true
+  - type: dropdown
+    id: workflow
+    attributes:
+      label: Affected workflow
+      options:
+        - Full Flow
+        - MD to PDF
+        - PDF to Anki
+        - Images to Anki
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include relevant settings such as the theme, page range or image resolution.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: Include any error message after removing personal details.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Minimal example or screenshot
+      description: Use fictional content. Remove private notes, file paths and credentials before posting.
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Would you like to work on this issue?
+      description: Leave this unchecked if you prefer another contributor to take it.
+      options:
+        - label: I am willing to submit a pull request for this issue.
