@@ -105,8 +105,12 @@ composite action under `.github/actions/<kebab-name>/action.yml` instead.
   `env:` variables instead.
 
 ### 5. DocPipe / Tauri CI Specifics
-- **Keep Node & pnpm versions aligned** in `.github/actions/setup-node/action.yml`
-  (currently Node `22` and pnpm `10.33.3`).
+- **Keep Node & pnpm versions aligned:** Node is configured in
+  `.github/actions/setup-node/action.yml` (currently Node `22`), while pnpm is
+  pinned in `package.json`'s `packageManager` field (currently `pnpm@10.33.3`)
+  so local Corepack, Dependabot, and `pnpm/action-setup` all resolve the exact
+  same version without duplicate `version:` inputs. Keep pnpm dependency
+  `overrides` in `pnpm-workspace.yaml` rather than `package.json`.
 - **Ensure `dist/` exists for Rust-only jobs:** `src-tauri/build.rs` validates
   `frontendDist` (`../dist`) at compile time; keep `ensure-dist: "true"` (default)
   for Rust checks/tests and pass `ensure-dist: "false"` in `release.yml` where
